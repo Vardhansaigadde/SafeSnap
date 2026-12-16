@@ -1,0 +1,17 @@
+data/testset/*
+data/results/*
+!data/testset/.gitkeep
+!data/results/.gitkeep
+.env
+*.pem
+*.key
+__pycache__/
+*.pyc
+node_modules/
+dist/
+.venv/
+*.ckpt
+*.safetensors
+*.pt
+uploads/
+.DS_Store
