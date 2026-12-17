@@ -1,0 +1,43 @@
+id: digital_arrest
+title: Fake "Digital Arrest" Call
+category: impersonation_extortion
+severity: critical
+summary: >
+  Fraudsters impersonate police, CBI, Customs, or NCB officers on video/voice
+  calls, claim a parcel or Aadhaar is linked to crime, and keep victims isolated
+  under "digital arrest" while demanding verification money.
+signals:
+  - id: fake_law_enforcement
+    label: Claims police, CBI, Customs, RBI, or court placed you under digital arrest
+    patterns:
+      - "digital arrest"
+      - "under arrest"
+      - "cbi officer"
+      - "cyber police"
+      - "narcotics bureau"
+      - "customs parcel"
+      - "illegal parcel"
+      - "arrest warrant"
+  - id: forced_isolation_payment
+    label: Demands staying on Skype/WhatsApp video call or transferring funds for verification
+    patterns:
+      - "stay on video call"
+      - "do not disconnect"
+      - "rbi verification"
+      - "transfer to safe account"
+      - "money laundering case"
+      - "aadhaar linked to"
+do_this_now:
+  - Hang up immediately. Indian law enforcement never conducts "digital arrests" over WhatsApp, Skype, or video calls.
+  - Never transfer money for "verification", "bail", or a "safe RBI account".
+  - Tell a trusted family member right away — scammers rely on keeping you isolated.
+  - Save the caller ID, screenshots of the fake warrant/ID card, and any bank/UPI details shown.
+  - Report immediately on 1930, cybercrime.gov.in, and report the caller number on Chakshu (sancharsaathi.gov.in/sfc).
+dont_do:
+  - Do not stay on the video call out of fear or share screen/banking OTPs.
+  - Do not move savings into any "verification account".
+reporting:
+  primary_channel: "1930_and_cybercrime"
+  helpline: "1930"
+  cybercrime_portal: "https://cybercrime.gov.in"
+  chakshu_portal: "https://sancharsaathi.gov.in/sfc"

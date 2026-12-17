@@ -1,0 +1,42 @@
+id: blackmail
+title: Image Blackmail & Sextortion
+category: image_extortion
+severity: critical
+summary: >
+  Attackers threaten to share real, edited, or fabricated intimate photos with
+  your family or social contacts unless you pay money ("pay to delete").
+signals:
+  - id: pay_to_delete
+    label: Demands money to delete or withhold photos/videos
+    patterns:
+      - "pay to delete"
+      - "send money or i will share"
+      - "send money or i share"
+      - "leak your photo"
+      - "leak your photos"
+      - "viral your"
+      - "send to your family"
+      - "send to your contacts"
+  - id: extortion_deadline
+    label: Short countdown or threat of immediate exposure
+    patterns:
+      - "within 10 minutes"
+      - "within 30 minutes"
+      - "last warning"
+      - "pay immediately"
+      - "ruin your reputation"
+      - "morphed photo"
+do_this_now:
+  - Do NOT pay. Paying almost always leads to repeated demands rather than deletion.
+  - Stop replying, do not delete the chat yet, and preserve screenshots with timestamps, profile URLs, and payment/UPI IDs.
+  - If you protected the original photo with SafeSnap, generate your Evidence Pack PDF to record hashes and timestamps.
+  - Call 1930 or report at cybercrime.gov.in immediately.
+  - Lock down social media privacy settings and temporarily disable contact/follower list visibility.
+dont_do:
+  - Do not transfer money or gift cards hoping they will stop.
+  - Do not delete evidence before saving screenshots and URLs.
+reporting:
+  primary_channel: "1930_and_cybercrime"
+  helpline: "1930"
+  cybercrime_portal: "https://cybercrime.gov.in"
+  chakshu_portal: "https://sancharsaathi.gov.in/sfc"

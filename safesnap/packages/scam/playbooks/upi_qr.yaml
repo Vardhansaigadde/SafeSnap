@@ -1,0 +1,31 @@
+id: upi_qr
+title: UPI Collect / QR "Receive Money" Scam
+category: payment_fraud
+severity: high
+summary: >
+  Buyers or callers send a QR code or UPI collect request claiming you must scan
+  it and enter your UPI PIN to receive a refund, prize, or marketplace payment.
+signals:
+  - id: pin_to_receive
+    label: Claims scanning a QR code or entering UPI PIN is needed to receive money
+    patterns:
+      - "scan qr to receive"
+      - "scan this qr"
+      - "enter upi pin to receive"
+      - "enter pin to get"
+      - "approve collect request"
+      - "accept payment request"
+      - "cashback claim"
+      - "olx buyer"
+do_this_now:
+  - Cancel the request immediately. Entering a UPI PIN ALWAYS sends money out — you never need a PIN or QR scan to receive money.
+  - Block the sender and save screenshots of the QR code, UPI ID, and chat.
+  - If money was debited, call 1930 immediately to freeze the transaction trail and report at cybercrime.gov.in.
+  - Report the scammer's phone number on Chakshu (sancharsaathi.gov.in/sfc).
+dont_do:
+  - Never enter your UPI PIN or approve a collect request to "receive" a refund or sale payment.
+reporting:
+  primary_channel: "1930_and_cybercrime"
+  helpline: "1930"
+  cybercrime_portal: "https://cybercrime.gov.in"
+  chakshu_portal: "https://sancharsaathi.gov.in/sfc"
