@@ -1,0 +1,86 @@
+/* SafeSnap Design Tokens — UI/UX Pro Max Trust & Swiss Palette */
+
+:root {
+  /* Brand & Module Accents */
+  --color-brand-indigo: #1e3a5f;
+  --color-brand-indigo-hover: #162c47;
+  --color-brand-indigo-soft: #eef3f9;
+  --color-brand-indigo-border: #bfd0e4;
+
+  --color-photo-teal: #0f766e;
+  --color-photo-teal-hover: #115e59;
+  --color-photo-teal-soft: #ecfdfa;
+  --color-photo-teal-border: #99f6e4;
+
+  --color-scam-violet: #3730a3;
+  --color-scam-violet-hover: #312e81;
+  --color-scam-violet-soft: #eef2ff;
+  --color-scam-violet-border: #c7d2fe;
+
+  /* Semantic Status & Info Palette */
+  --color-ok: #15803d;
+  --color-ok-soft: #dcfce7;
+  --color-ok-border: #86efac;
+
+  --color-warn: #b45309;
+  --color-warn-soft: #fef3c7;
+  --color-warn-border: #fcd34d;
+
+  --color-risk: #b91c1c;
+  --color-risk-soft: #fee2e2;
+  --color-risk-border: #fca5a5;
+
+  --color-info: #475569;
+  --color-info-soft: #f1f5f9;
+  --color-info-border: #cbd5e1;
+
+  /* Surfaces & Text */
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #eef1f5;
+  --color-surface-tint: #f8fafc;
+  --color-bench: #0f172a;
+  --color-bench-card: #192134;
+  --color-bench-border: rgba(255, 255, 255, 0.12);
+  --color-text: #0f172a;
+  --color-text-muted: #475569;
+  --color-border: #dce2ea;
+  --color-border-strong: #c2cbd6;
+  --color-focus-ring: #1e3a5f;
+
+  /* Typography (Poppins + Open Sans per ui-ux-pro-max) */
+  --font-display: 'Poppins', 'Noto Sans Telugu', 'Noto Sans Devanagari',
+    system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Open Sans', 'Noto Sans Telugu', 'Noto Sans Devanagari', system-ui,
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Radii & Shadows */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-card: 16px;
+  --radius-pill: 9999px;
+
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-soft: 0 1px 3px rgba(15, 23, 42, 0.04),
+    0 8px 24px -6px rgba(15, 23, 42, 0.07);
+  --shadow-elevated: 0 4px 12px rgba(15, 23, 42, 0.05),
+    0 18px 36px -12px rgba(15, 23, 42, 0.12);
+  --shadow-sheet: 0 -8px 32px rgba(15, 23, 42, 0.16);
+
+  /* Touch & Motion */
+  --tap-target: 44px;
+  --transition-fast: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}

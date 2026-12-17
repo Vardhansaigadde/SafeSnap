@@ -1,0 +1,39 @@
+id: kyc
+title: Fake KYC / Account Block Threat
+category: phishing
+severity: high
+summary: >
+  SMS or WhatsApp messages warn that your bank account, SIM card, or electricity
+  connection will be blocked today unless you click a link or install a remote
+  support app to update KYC.
+signals:
+  - id: account_suspension_threat
+    label: Threatens immediate bank, PAN, SIM, or utility disconnection
+    patterns:
+      - "kyc expired"
+      - "update your kyc"
+      - "kyc pending"
+      - "account will be blocked"
+      - "sim will be blocked"
+      - "pan card update"
+      - "electricity will be disconnected"
+  - id: suspicious_link_or_app
+    label: Pushes an unknown APK/short link or remote-access app
+    patterns:
+      - "click the link"
+      - "anydesk"
+      - "teamviewer"
+      - "quicksupport"
+      - "download apk"
+do_this_now:
+  - Do not click links in unsolicited SMS/WhatsApp messages or install screen-sharing apps.
+  - Check your bank, telecom, or utility status only by opening the official app or calling the number on your bank card.
+  - Report suspicious KYC SMS/WhatsApp senders on Chakshu (sancharsaathi.gov.in/sfc).
+  - If you shared an OTP or lost money, call 1930 immediately and file a report at cybercrime.gov.in.
+dont_do:
+  - Do not share OTPs, ATM PIN, CVV, or remote screen-control codes.
+reporting:
+  primary_channel: chakshu_if_no_loss_else_1930
+  helpline: "1930"
+  cybercrime_portal: "https://cybercrime.gov.in"
+  chakshu_portal: "https://sancharsaathi.gov.in/sfc"

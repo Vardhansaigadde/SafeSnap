@@ -1,0 +1,48 @@
+id: job
+title: Fake Job & Task Scam
+category: financial_fraud
+severity: high
+summary: >
+  Scammers offer remote part-time tasks, data-entry work, or fake MNC interviews
+  on Telegram/WhatsApp, then ask for a registration fee, refundable deposit, or
+  "prepaid task" transfer.
+signals:
+  - id: upfront_fee
+    label: Asks for registration, training, or refundable deposit before hiring
+    patterns:
+      - "registration fee"
+      - "security deposit"
+      - "refundable deposit"
+      - "processing fee"
+      - "pay to unlock"
+      - "prepaid task"
+  - id: messaging_only_hr
+    label: Unsolicited work-from-home offer via WhatsApp or Telegram with high daily pay
+    patterns:
+      - "part-time job"
+      - "work from home"
+      - "earn daily"
+      - "daily income"
+      - "telegram task"
+      - "like and subscribe"
+      - "rate products"
+  - id: urgency_offer
+    label: Pressures immediate payment to confirm an interview or slot
+    patterns:
+      - "limited slots"
+      - "confirm your slot"
+      - "urgent hiring"
+do_this_now:
+  - Stop all communication and do not pay any registration, task, or verification fee.
+  - Legitimate employers never charge money to interview, onboard, or unlock earnings.
+  - Save screenshots of the job message, sender phone number, Telegram handle, and payment/UPI ID.
+  - If you only received the suspicious message, report the number/URL on Chakshu (sancharsaathi.gov.in/sfc).
+  - If money was already transferred, call 1930 immediately and file a complaint at cybercrime.gov.in.
+dont_do:
+  - Do not send Aadhaar, PAN, selfie, or bank passbook photos to unverified recruiters.
+  - Do not pay "one final fee" to withdraw stuck task earnings.
+reporting:
+  primary_channel: chakshu_if_no_loss_else_1930
+  helpline: "1930"
+  cybercrime_portal: "https://cybercrime.gov.in"
+  chakshu_portal: "https://sancharsaathi.gov.in/sfc"
