@@ -6,32 +6,56 @@
 
 ## The three stages
 1. **Protect** - strip location data, resize to 512-768 px, apply experimental PhotoGuard/Mist-style protection.
-2. **Prove** - invisible watermark, SHA-256 hash, signed timestamp.
-3. **Respond** - Source Finder (match a suspicious image to your original, highlight changes) and an Evidence Pack PDF with 1930 / cybercrime.gov.in guidance.
-
-Later: **Scam Shield** playbooks (digital arrest, KYC, UPI/QR, jobs, image blackmail).
+2. **Prove** - invisible watermark, SHA-256 hash of final PNG, RFC 3161 timestamp (with labelled server fallback).
+3. **Respond** - stateless Source Finder (compare suspicious + original images, highlight changes), Evidence Pack PDF with 1930 / cybercrime.gov.in guidance, and **Scam Shield** (OCR/STT + scam analysis).
 
 ## Architecture
-- `apps/web` - React + Vite frontend (upload, camera, before/after slider, Protection Report)
-- `apps/api` - FastAPI backend (EXIF strip, resize, jobs)
+- `apps/web` - React + Vite frontend
+- `apps/api` - FastAPI backend (`/api/health`, `/api/photo/*`, `/api/scam/*`)
 - `workers/gpu` - protection + Edit Lab (Kaggle for dev, Modal for demo)
-- `packages/provenance` - hash, watermark, timestamp
-- `packages/sourcefinder` - OpenCV matching + difference map
-- `packages/evaluation` - PSNR, SSIM, LPIPS, CLIP, grading
-- `packages/evidence` - PDF generator (ReportLab)
-- `scamshield` - playbooks, OCR, speech-to-text, family card (phase 3)
+- `packages/photo/provenance` - hash, invisible watermark, RFC 3161 + labelled fallback timestamp
+- `packages/photo/sourcefinder` - stateless pHash + ORB/SIFT matching + SSIM difference map
+- `packages/photo/evaluation` - PSNR, SSIM, LPIPS, CLIP, grading
+- `packages/photo/evidence` - PDF generator (ReportLab)
+- `packages/scam/{engine,eval,playbooks,ocr,stt,family_card}` - Scam Shield
+
+## Setup & Run Locally (Backend)
+
+```bash
+cd safesnap
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# Linux/macOS: source .venv/bin/activate
+pip install -r apps/api/requirements.txt pytest
+pip install -e .
+cp .env.example .env
+```
+
+Start the API server:
+```bash
+uvicorn apps.api.main:app --host 127.0.0.1 --port 8765 --reload
+```
+
+Verify health and interactive docs:
+- Health: `http://127.0.0.1:8765/api/health`
+- Swagger UI: `http://127.0.0.1:8765/docs`
+
+Run tests and contract/secret checks:
+```bash
+pytest -v
+python scripts/contract_check.py
+bash scripts/check_secrets.sh
+```
 
 ## Who does what
-| Member | Owns | Task file |
-|---|---|---|
-| A - ML/GPU lead | `workers/gpu`, `packages/evaluation` | [docs/TASKS_A_ML.md](docs/TASKS_A_ML.md) |
-| B - Backend lead | `apps/api`, `packages/provenance`, `packages/sourcefinder` | [docs/TASKS_B_BACKEND.md](docs/TASKS_B_BACKEND.md) |
-| C - Frontend and content lead | `apps/web`, `packages/evidence`, `scamshield` | [docs/TASKS_C_FRONTEND.md](docs/TASKS_C_FRONTEND.md) |
-
-Read first: [docs/CLAIMS.md](docs/CLAIMS.md), [docs/API_CONTRACT.md](docs/API_CONTRACT.md), [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md).
+| Member | Owns |
+|---|---|
+| A - ML/GPU lead | `workers/gpu`, `packages/photo/evaluation`, `packages/scam/{engine,eval}` |
+| B - Backend lead | `apps/api`, `packages/photo/{provenance,sourcefinder}`, `packages/scam/{ocr,stt}`, `pyproject.toml`, `docs/PRIVACY.md`, `scripts/` |
+| C - Frontend and content lead | `apps/web`, `packages/photo/evidence`, `packages/scam/{playbooks,family_card}`, `docs/CLAIMS.md`, `docs/DEMO_SCRIPT.md` |
 
 ## Rules
 - Only consenting photos and harmless edits.
-- Delete uploads after processing.
+- Delete uploads after processing (`UPLOAD_TTL_SECONDS`).
 - Never say "prevents deepfakes".
-- Check licences before using any research code or model weights (see docs/LICENCES.md).
+- Check licences before using any research code or model weights (see `docs/LICENCES.md`).
