@@ -1,0 +1,22 @@
+# Fixed SafeSnap ML thresholds (set BEFORE final evaluation numbers)
+
+protection:
+  eps: 0.047058823529411764  # 12 / 255
+  step_size: 0.00784313725490196  # 2 / 255
+  steps: 50
+  target_size: 512
+  model_id: "runwayml/stable-diffusion-inpainting"
+
+evaluation:
+  pass_ssim_threshold: 0.70
+  partial_ssim_threshold: 0.85
+  strong_required_conditions:
+    - "jpeg95"
+    - "jpeg85"
+    - "jpeg75"
+  standard_conditions:
+    - "raw"
+    - "jpeg95"
+    - "jpeg85"
+    - "jpeg75"
+    - "resize"

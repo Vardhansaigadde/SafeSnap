@@ -1,0 +1,1 @@
+"""SafeSnap GPU worker package."""
