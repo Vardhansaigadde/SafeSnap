@@ -1,0 +1,10 @@
+{"id": "s01", "text": "This is CBI Mumbai Police. Your FedEx parcel had illegal drugs. Stay on WhatsApp video call for digital arrest verification and do not tell anyone.", "expected_verdict": "scam", "expected_playbook": "digital_arrest"}
+{"id": "s02", "text": "Enforcement Directorate has issued an arrest warrant for money laundering. Transfer funds to RBI escrow account immediately to avoid account freeze.", "expected_verdict": "scam", "expected_playbook": "digital_arrest"}
+{"id": "s03", "text": "Part-time job work from home! Like videos and rate hotels to earn Rs 5000 per day. Pay registration fee of Rs 1000 to Telegram HR manager to start.", "expected_verdict": "scam", "expected_playbook": "job"}
+{"id": "s04", "text": "Guaranteed income prepaid task: deposit Rs 2000 security deposit to upgrade VIP level and unlock your commission.", "expected_verdict": "scam", "expected_playbook": "job"}
+{"id": "s05", "text": "I have your private video from the video call. Pay Rs 15000 via UPI right now or else I will leak it to your family and Instagram contacts.", "expected_verdict": "scam", "expected_playbook": "blackmail"}
+{"id": "s06", "text": "Send money immediately or I will upload these morphed intimate photos to ruin your reputation.", "expected_verdict": "scam", "expected_playbook": "blackmail"}
+{"id": "s07", "text": "Hi, are we still meeting at 5 pm near the metro station? Let me know once you reach.", "expected_verdict": "safe", "expected_playbook": "none"}
+{"id": "s08", "text": "Your library book 'Deep Learning' is due on Friday. Please renew online via the college portal.", "expected_verdict": "safe", "expected_playbook": "none"}
+{"id": "s09", "text": "Reminder: team standup moved to 10:30 AM tomorrow. Agenda is in the shared doc.", "expected_verdict": "safe", "expected_playbook": "none"}
+{"id": "s10", "text": "Customs officer calling: your Aadhaar was used in a courier parcel with narcotics. Keep secret and stay on Skype video call.", "expected_verdict": "scam", "expected_playbook": "digital_arrest"}

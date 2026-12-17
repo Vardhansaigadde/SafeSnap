@@ -1,0 +1,1 @@
+"""SafeSnap photo packages."""
