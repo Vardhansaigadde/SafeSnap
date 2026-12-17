@@ -3,3 +3,8 @@ uvicorn
 python-multipart
 pillow
 pydantic
+cryptography
+numpy
+opencv-python-headless
+scikit-image
+httpx

@@ -15,3 +15,5 @@ dist/
 *.pt
 uploads/
 .DS_Store
+*.egg-info/
+.pytest_cache/
