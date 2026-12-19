@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { MOCK_REPORT } from '../mockPhotoData';
+import { isServerFallbackTimestamp, MOCK_REPORT } from '../mockPhotoData';
 import { GradeBadge } from './GradeBadge';
 import { ProcessingTracker } from './ProcessingTracker';
 import { ProofCard } from './ProofCard';
@@ -75,6 +75,23 @@ describe('Task 2 Photo components', () => {
     );
     expect(screen.getByTestId('psnr-value')).toHaveTextContent('38.4 dB');
     expect(screen.getByTestId('ssim-value')).toHaveTextContent('0.962');
+    expect(
+      isServerFallbackTimestamp({
+        time: '2026-12-17T09:10:00Z',
+        signature: 'abc123',
+        label: 'server timestamp (weak evidence)',
+        authority: 'local-ed25519',
+        is_rfc3161: false,
+      })
+    ).toBe(true);
+    expect(
+      isServerFallbackTimestamp({
+        time: '2026-12-17T09:10:00Z',
+        signature: 'tsa-token',
+        label: 'rfc3161 timestamp',
+        is_rfc3161: true,
+      })
+    ).toBe(false);
   });
 
   it('renders ProcessingTracker states', () => {

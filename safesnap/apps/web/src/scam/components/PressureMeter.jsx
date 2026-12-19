@@ -9,6 +9,14 @@ const LEVEL_STYLES = {
     label: 'NO RED FLAGS',
     Icon: Info,
   },
+  low: {
+    bg: 'var(--color-info-soft)',
+    border: 'var(--color-info-border)',
+    text: 'var(--color-info)',
+    bar: 'var(--color-info)',
+    label: 'LOW PRESSURE',
+    Icon: Info,
+  },
   medium: {
     bg: 'var(--color-warn-soft)',
     border: 'var(--color-warn-border)',

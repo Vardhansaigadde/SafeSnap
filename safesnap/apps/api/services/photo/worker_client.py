@@ -92,7 +92,9 @@ class WorkerClient:
             return None
 
         result_path = Path(protect_fn(str(original_path)))
-        protected_path.write_bytes(result_path.read_bytes())
+        if result_path.resolve() != protected_path.resolve():
+            protected_path.write_bytes(result_path.read_bytes())
+            result_path.unlink(missing_ok=True)
 
         eval_spec = importlib.util.find_spec("packages.photo.evaluation")
         if eval_spec is not None:
@@ -144,8 +146,11 @@ class WorkerClient:
             except Exception:
                 return self._run_mock(orig, prot, mode="mock-fallback")
 
-        local = self._try_local_ml(orig, prot)
-        if local is not None:
-            return local
+        try:
+            local = self._try_local_ml(orig, prot)
+            if local is not None:
+                return local
+        except Exception:
+            return self._run_mock(orig, prot, mode="mock-fallback")
 
         return self._run_mock(orig, prot, mode="mock-fallback")

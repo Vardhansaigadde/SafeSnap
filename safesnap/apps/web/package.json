@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "gen:api-types": "npx openapi-typescript http://127.0.0.1:8000/openapi.json -o src/shared/api-types.ts"
+    "gen:api-types": "npx openapi-typescript http://127.0.0.1:8765/openapi.json -o src/shared/api-types.ts"
   },
   "dependencies": {
     "lucide-react": "^1.94.0",

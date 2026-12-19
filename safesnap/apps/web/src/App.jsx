@@ -19,17 +19,20 @@ import { buildMockScamAnalysis } from './scam/mockScamData';
 import { CheckPage } from './scam/pages/CheckPage';
 import { ResultPage as ScamResultPage } from './scam/pages/ResultPage';
 import {
+  analyzeScamApi,
+  downloadEvidencePdf,
   pollPhotoJobUntilComplete,
   uploadPhotoForProtection,
 } from './shared/apiClient';
 import { getEnvConfig } from './shared/env';
+import { getMessages } from './shared/i18n';
 
 const PHOTO_SUBVIEWS = [
-  { id: 'upload', label: 'Upload', Icon: Upload },
-  { id: 'camera', label: 'Camera', Icon: Camera },
-  { id: 'result', label: 'Result', Icon: ImagePlus },
-  { id: 'report', label: 'Report', Icon: FileText },
-  { id: 'finder', label: 'Source Finder', Icon: Search },
+  { id: 'upload', key: 'upload', Icon: Upload },
+  { id: 'camera', key: 'camera', Icon: Camera },
+  { id: 'result', key: 'result', Icon: ImagePlus },
+  { id: 'report', key: 'report', Icon: FileText },
+  { id: 'finder', key: 'finder', Icon: Search },
 ];
 
 export function App({
@@ -37,7 +40,7 @@ export function App({
   initialPhotoView = 'upload',
   initialScamView = 'check',
   initialLanguage = 'en',
-  initialReport = MOCK_REPORT,
+  initialReport = null,
   initialScamResult = null,
   demoMode,
   apiUrl,
@@ -84,10 +87,15 @@ export function App({
   const resolvedDemoMode = demoMode !== undefined ? demoMode : env.demoMode;
   const resolvedApiUrl = apiUrl !== undefined ? apiUrl : env.apiUrl;
 
+  const t = getMessages(language);
   const showDemoBanner =
     resolvedDemoMode ||
-    (activeTab === 'photo' && Boolean(report?.is_mock)) ||
-    (activeTab === 'scam' && Boolean(scamResult?.is_mock));
+    (activeTab === 'photo' &&
+      (photoView === 'result' || photoView === 'report') &&
+      Boolean(report?.is_mock)) ||
+    (activeTab === 'scam' &&
+      scamView === 'result' &&
+      Boolean(scamResult?.is_mock));
 
   async function handleProtectFile(file) {
     if (!file) return;
@@ -125,7 +133,11 @@ export function App({
         },
       });
 
-      const displayReport = buildDisplayReport(completedJob, ownedPreviewUrl);
+      const displayReport = buildDisplayReport(
+        completedJob,
+        ownedPreviewUrl,
+        resolvedApiUrl
+      );
       setReport(displayReport);
       setJobStatus('done');
       setPhotoView('report');
@@ -150,11 +162,32 @@ export function App({
     setPhotoView('report');
   }
 
-  function handleToggleScamAlreadyPaid(nextPaid) {
+  async function handleToggleScamAlreadyPaid(nextPaid) {
     if (!scamResult?.input_text) return;
-    setScamResult(
-      buildMockScamAnalysis(scamResult.input_text, { alreadyPaid: nextPaid })
-    );
+    if (scamResult.is_mock || resolvedDemoMode) {
+      setScamResult(
+        buildMockScamAnalysis(scamResult.input_text, { alreadyPaid: nextPaid })
+      );
+      return;
+    }
+
+    try {
+      const updated = await analyzeScamApi(
+        { text: scamResult.input_text, alreadyPaid: nextPaid },
+        { baseUrl: resolvedApiUrl }
+      );
+      setScamResult({
+        ...scamResult,
+        ...updated,
+        is_mock: Boolean(updated?.is_mock),
+        input_text: updated?.input_text || scamResult.input_text,
+        already_paid: nextPaid,
+      });
+    } catch {
+      setScamResult(
+        buildMockScamAnalysis(scamResult.input_text, { alreadyPaid: nextPaid })
+      );
+    }
   }
 
   return (
@@ -193,15 +226,17 @@ export function App({
             className="flex items-center gap-1 overflow-x-auto border-b pb-1"
             style={{ borderColor: 'var(--color-border)' }}
           >
-            {PHOTO_SUBVIEWS.map(({ id, label, Icon }) => {
+            {PHOTO_SUBVIEWS.map(({ id, key, Icon }) => {
               const selected = photoView === id;
+              const label = t.photoNav?.[key] || key;
+              const hasReady = (id === 'result' || id === 'report') && Boolean(report);
               return (
                 <button
                   key={id}
                   type="button"
                   onClick={() => setPhotoView(id)}
                   aria-pressed={selected}
-                  className="tap-target inline-flex shrink-0 cursor-pointer items-center gap-2 border-b-2 px-3.5 py-2 text-sm font-semibold transition-colors"
+                  className="tap-target inline-flex shrink-0 cursor-pointer items-center gap-2 border-b-2 px-3.5 py-2 text-sm font-semibold transition-colors hover:text-slate-900"
                   style={{
                     borderColor: selected
                       ? 'var(--color-photo-teal)'
@@ -213,6 +248,13 @@ export function App({
                 >
                   <Icon size={16} aria-hidden="true" />
                   <span>{label}</span>
+                  {hasReady && (
+                    <span
+                      className="inline-block h-1.5 w-1.5 rounded-full"
+                      style={{ backgroundColor: 'var(--color-photo-teal)' }}
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
               );
             })}
@@ -251,6 +293,9 @@ export function App({
               isTimedOut={photoTimedOut}
               onOpenReport={() => setPhotoView('report')}
               onLoadSampleReport={handleLoadSampleReport}
+              evidenceDownloader={(id) =>
+                downloadEvidencePdf(id, { baseUrl: resolvedApiUrl })
+              }
               onRetry={
                 lastPhotoFile ? () => handleProtectFile(lastPhotoFile) : handleLoadSampleReport
               }
@@ -268,6 +313,9 @@ export function App({
               onOpenResult={() => setPhotoView('result')}
               onOpenFinder={() => setPhotoView('finder')}
               onLoadSampleReport={handleLoadSampleReport}
+              evidenceDownloader={(id) =>
+                downloadEvidencePdf(id, { baseUrl: resolvedApiUrl })
+              }
               onRetry={
                 lastPhotoFile ? () => handleProtectFile(lastPhotoFile) : handleLoadSampleReport
               }
@@ -275,7 +323,10 @@ export function App({
           )}
 
           {photoView === 'finder' && (
-            <SourceFinderPage onOpenReport={() => setPhotoView('report')} />
+            <SourceFinderPage
+              apiUrl={resolvedApiUrl}
+              onOpenReport={() => setPhotoView('report')}
+            />
           )}
         </div>
       )}
@@ -304,7 +355,7 @@ export function App({
               }}
             >
               <ShieldAlert size={16} aria-hidden="true" />
-              <span>Check</span>
+              <span>{t.scamNav?.check || 'Check'}</span>
             </button>
 
             <button
@@ -324,12 +375,21 @@ export function App({
               }}
             >
               <FileText size={16} aria-hidden="true" />
-              <span>Result</span>
+              <span>{t.scamNav?.result || 'Result'}</span>
+              {Boolean(scamResult) && (
+                <span
+                  className="inline-block h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: 'var(--color-scam-violet)' }}
+                  aria-hidden="true"
+                />
+              )}
             </button>
           </nav>
 
           {scamView === 'check' ? (
             <CheckPage
+              apiUrl={resolvedApiUrl}
+              useMockOnly={resolvedDemoMode}
               onResultReady={(res) => {
                 setScamResult(res);
                 setScamView('result');

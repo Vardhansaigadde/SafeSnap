@@ -40,11 +40,13 @@ describe('Task 4 App real API integration', () => {
         initialTab="photo"
         initialPhotoView="upload"
         demoMode={false}
-        apiUrl="http://127.0.0.1:8000"
+        apiUrl="http://127.0.0.1:8765"
         uploadHandler={uploadHandler}
         pollHandler={pollHandler}
       />
     );
+
+    expect(screen.queryByTestId('demo-mode-banner')).not.toBeInTheDocument();
 
     const input = document.querySelector('input[type="file"]');
     const file = new File(['img-bytes'], 'portrait.jpg', { type: 'image/jpeg' });

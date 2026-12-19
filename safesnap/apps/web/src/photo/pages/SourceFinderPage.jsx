@@ -7,42 +7,63 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { findSourceMatch, validateImageFile } from '../../shared/apiClient';
+import {
+  findSourceMatch,
+  resolveApiAssetUrl,
+  validateImageFile,
+} from '../../shared/apiClient';
 import { KNOWN_LIMITS, UPLOAD_CONSENT_NOTE } from '../../shared/claims';
 import { EmptyState, ErrorState, LoadingState } from '../../shared/StateNotice';
 import { SAMPLE_FINDER_RESULT } from '../mockPhotoData';
 
 export function SourceFinderPage({
   onOpenReport,
+  apiUrl = '',
   finderHandler = findSourceMatch,
 }) {
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState(null);
+  const [suspiciousFile, setSuspiciousFile] = useState(null);
+  const [suspiciousPreviewUrl, setSuspiciousPreviewUrl] = useState(null);
+  const [originalFile, setOriginalFile] = useState(null);
+  const [originalPreviewUrl, setOriginalPreviewUrl] = useState(null);
   const [isSearching, setIsSearching] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
   const [errorCode, setErrorCode] = useState(null);
   const [isTimedOut, setIsTimedOut] = useState(false);
   const [result, setResult] = useState(null);
   const [isSampleResult, setIsSampleResult] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const inputId = useId();
+  const [draggingTarget, setDraggingTarget] = useState(null);
+  const suspiciousInputId = useId();
+  const originalInputId = useId();
 
   useEffect(() => {
     return () => {
-      if (previewUrl && typeof URL.revokeObjectURL === 'function') {
-        URL.revokeObjectURL(previewUrl);
+      if (suspiciousPreviewUrl && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(suspiciousPreviewUrl);
       }
     };
-  }, [previewUrl]);
+  }, [suspiciousPreviewUrl]);
 
-  function handleFileSelection(file) {
+  useEffect(() => {
+    return () => {
+      if (originalPreviewUrl && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(originalPreviewUrl);
+      }
+    };
+  }, [originalPreviewUrl]);
+
+  function handleFileSelection(kind, file) {
     if (!file) return;
     const validation = validateImageFile(file);
     if (!validation.valid) {
       setErrorMessage(validation.error);
       setErrorCode('invalid_file');
-      setSelectedFile(null);
-      setPreviewUrl(null);
+      if (kind === 'suspicious') {
+        setSuspiciousFile(null);
+        setSuspiciousPreviewUrl(null);
+      } else {
+        setOriginalFile(null);
+        setOriginalPreviewUrl(null);
+      }
       return;
     }
 
@@ -51,13 +72,24 @@ export function SourceFinderPage({
     setIsTimedOut(false);
     setResult(null);
     setIsSampleResult(false);
-    setSelectedFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
+    const preview = URL.createObjectURL(file);
+    if (kind === 'suspicious') {
+      setSuspiciousFile(file);
+      setSuspiciousPreviewUrl(preview);
+    } else {
+      setOriginalFile(file);
+      setOriginalPreviewUrl(preview);
+    }
   }
 
-  function handleClear() {
-    setSelectedFile(null);
-    setPreviewUrl(null);
+  function handleClear(kind) {
+    if (kind === 'suspicious') {
+      setSuspiciousFile(null);
+      setSuspiciousPreviewUrl(null);
+    } else {
+      setOriginalFile(null);
+      setOriginalPreviewUrl(null);
+    }
     setResult(null);
     setIsSampleResult(false);
     setErrorMessage(null);
@@ -65,9 +97,15 @@ export function SourceFinderPage({
     setIsTimedOut(false);
   }
 
-  async function runFinder(file) {
-    if (!file) {
+  async function runFinder(suspFile, origFile) {
+    if (!suspFile) {
       setErrorMessage('Please choose a suspicious JPG or PNG image to check.');
+      return;
+    }
+    if (!origFile) {
+      setErrorMessage(
+        'Please also choose your original JPG or PNG photo (SafeSnap compares pairs statelessly without storing originals).'
+      );
       return;
     }
 
@@ -78,7 +116,9 @@ export function SourceFinderPage({
     setIsSampleResult(false);
 
     try {
-      const matchResult = await finderHandler(file);
+      const matchResult = apiUrl
+        ? await finderHandler(suspFile, origFile, { baseUrl: apiUrl })
+        : await finderHandler(suspFile, origFile);
       setResult(matchResult);
     } catch (err) {
       setResult(null);
@@ -105,6 +145,10 @@ export function SourceFinderPage({
     ? `${(Number(result.confidence || 0) * 100).toFixed(1)}%`
     : '0.0%';
 
+  const resolvedDiffUrl = result?.diff_map_url
+    ? resolveApiAssetUrl(result.diff_map_url, apiUrl)
+    : '';
+
   return (
     <div className="flex flex-col gap-5" data-testid="photo-finder-page">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -125,107 +169,204 @@ export function SourceFinderPage({
             className="mt-2 mb-1.5 text-2xl font-bold sm:text-3xl"
             style={{ color: 'var(--color-text)' }}
           >
-            Check if an image matches your original
+            Compare a suspicious image against your original
           </h1>
           <p className="m-0 text-sm sm:text-base" style={{ color: 'var(--color-text-muted)' }}>
-            Upload a suspicious or edited image to check whether it matches a registered SafeSnap original and view a confidence score and difference map.
+            Stateless check: upload both the suspicious/edited image and your original photo to compute pHash distance, ORB/SIFT feature alignment, SSIM confidence, and a difference map.
           </p>
 
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              runFinder(selectedFile);
+              runFinder(suspiciousFile, originalFile);
             }}
             className="mt-5 flex flex-col gap-4"
           >
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                setIsDragging(true);
-              }}
-              onDragLeave={() => setIsDragging(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setIsDragging(false);
-                handleFileSelection(e.dataTransfer?.files?.[0]);
-              }}
-              className="rounded-2xl border-2 border-dashed p-6 text-center transition-colors"
-              style={{
-                backgroundColor: isDragging
-                  ? 'var(--color-photo-teal-soft)'
-                  : 'var(--color-surface-subtle)',
-                borderColor: isDragging
-                  ? 'var(--color-photo-teal)'
-                  : 'var(--color-border-strong)',
-              }}
-            >
-              <input
-                id={inputId}
-                type="file"
-                accept="image/jpeg,image/png"
-                onChange={(e) => handleFileSelection(e.target.files?.[0])}
-                className="sr-only"
-                disabled={isSearching}
-              />
-              <label
-                htmlFor={inputId}
-                className="flex cursor-pointer flex-col items-center gap-2.5"
-              >
-                <span
-                  className="inline-flex h-12 w-12 items-center justify-center rounded-2xl"
-                  style={{
-                    backgroundColor: 'var(--color-photo-teal-soft)',
-                    color: 'var(--color-photo-teal)',
-                  }}
-                >
-                  <Upload size={22} aria-hidden="true" />
-                </span>
-                <span className="text-sm font-bold sm:text-base">
-                  {selectedFile
-                    ? `Suspicious file: ${selectedFile.name}`
-                    : 'Drop a suspicious JPG or PNG image here, or click to browse'}
-                </span>
-                <span
-                  className="max-w-md text-xs sm:text-sm"
-                  style={{ color: 'var(--color-text-muted)' }}
-                >
-                  Matched using perceptual hashing, ORB/SIFT alignment, and SSIM difference mapping.
-                </span>
-              </label>
-            </div>
-
-            {previewUrl && selectedFile && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div
-                className="rounded-2xl border p-4"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDraggingTarget('suspicious');
+                }}
+                onDragLeave={() => setDraggingTarget(null)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDraggingTarget(null);
+                  handleFileSelection('suspicious', e.dataTransfer?.files?.[0]);
+                }}
+                className="rounded-2xl border-2 border-dashed p-5 text-center transition-colors"
                 style={{
-                  backgroundColor: 'var(--color-surface-subtle)',
-                  borderColor: 'var(--color-border)',
+                  backgroundColor:
+                    draggingTarget === 'suspicious'
+                      ? 'var(--color-photo-teal-soft)'
+                      : 'var(--color-surface-subtle)',
+                  borderColor:
+                    draggingTarget === 'suspicious'
+                      ? 'var(--color-photo-teal)'
+                      : 'var(--color-border-strong)',
                 }}
               >
-                <div className="mb-2 flex items-center justify-between gap-2 text-xs sm:text-sm">
-                  <span style={{ color: 'var(--color-text-muted)' }}>
-                    {selectedFile.name}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleClear}
-                    disabled={isSearching}
-                    className="tap-target inline-flex cursor-pointer items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold"
+                <input
+                  id={suspiciousInputId}
+                  data-testid="finder-suspicious-input"
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  onChange={(e) => handleFileSelection('suspicious', e.target.files?.[0])}
+                  className="sr-only"
+                  disabled={isSearching}
+                />
+                <label
+                  htmlFor={suspiciousInputId}
+                  className="flex cursor-pointer flex-col items-center gap-2"
+                >
+                  <span
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-2xl"
                     style={{
-                      backgroundColor: 'var(--color-surface)',
-                      borderColor: 'var(--color-border-strong)',
-                      color: 'var(--color-text)',
+                      backgroundColor: 'var(--color-photo-teal-soft)',
+                      color: 'var(--color-photo-teal)',
                     }}
                   >
-                    <X size={14} aria-hidden="true" />
-                    <span>Remove</span>
-                  </button>
-                </div>
-                <img
-                  src={previewUrl}
-                  alt="Suspicious image preview"
-                  className="mx-auto max-h-64 w-full rounded-xl object-contain"
+                    <Upload size={20} aria-hidden="true" />
+                  </span>
+                  <span className="text-sm font-bold">
+                    {suspiciousFile
+                      ? `Suspicious: ${suspiciousFile.name}`
+                      : '1. Upload suspicious / edited photo'}
+                  </span>
+                  <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                    JPG or PNG (max 10 MB)
+                  </span>
+                </label>
+              </div>
+
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDraggingTarget('original');
+                }}
+                onDragLeave={() => setDraggingTarget(null)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDraggingTarget(null);
+                  handleFileSelection('original', e.dataTransfer?.files?.[0]);
+                }}
+                className="rounded-2xl border-2 border-dashed p-5 text-center transition-colors"
+                style={{
+                  backgroundColor:
+                    draggingTarget === 'original'
+                      ? 'var(--color-photo-teal-soft)'
+                      : 'var(--color-surface-subtle)',
+                  borderColor:
+                    draggingTarget === 'original'
+                      ? 'var(--color-photo-teal)'
+                      : 'var(--color-border-strong)',
+                }}
+              >
+                <input
+                  id={originalInputId}
+                  data-testid="finder-original-input"
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  onChange={(e) => handleFileSelection('original', e.target.files?.[0])}
+                  className="sr-only"
+                  disabled={isSearching}
                 />
+                <label
+                  htmlFor={originalInputId}
+                  className="flex cursor-pointer flex-col items-center gap-2"
+                >
+                  <span
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-2xl"
+                    style={{
+                      backgroundColor: 'var(--color-photo-teal-soft)',
+                      color: 'var(--color-photo-teal)',
+                    }}
+                  >
+                    <Upload size={20} aria-hidden="true" />
+                  </span>
+                  <span className="text-sm font-bold">
+                    {originalFile
+                      ? `Original: ${originalFile.name}`
+                      : '2. Upload your original photo'}
+                  </span>
+                  <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                    Deleted right after comparison
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            {(suspiciousPreviewUrl || originalPreviewUrl) && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {suspiciousPreviewUrl && suspiciousFile && (
+                  <div
+                    className="rounded-2xl border p-3.5"
+                    style={{
+                      backgroundColor: 'var(--color-surface-subtle)',
+                      borderColor: 'var(--color-border)',
+                    }}
+                  >
+                    <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+                      <span className="truncate font-semibold" style={{ color: 'var(--color-text-muted)' }}>
+                        Suspicious: {suspiciousFile.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleClear('suspicious')}
+                        disabled={isSearching}
+                        className="tap-target inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-semibold"
+                        style={{
+                          backgroundColor: 'var(--color-surface)',
+                          borderColor: 'var(--color-border-strong)',
+                          color: 'var(--color-text)',
+                        }}
+                      >
+                        <X size={13} aria-hidden="true" />
+                        <span>Remove</span>
+                      </button>
+                    </div>
+                    <img
+                      src={suspiciousPreviewUrl}
+                      alt="Suspicious image preview"
+                      className="mx-auto max-h-48 w-full rounded-xl object-contain"
+                    />
+                  </div>
+                )}
+
+                {originalPreviewUrl && originalFile && (
+                  <div
+                    className="rounded-2xl border p-3.5"
+                    style={{
+                      backgroundColor: 'var(--color-surface-subtle)',
+                      borderColor: 'var(--color-border)',
+                    }}
+                  >
+                    <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+                      <span className="truncate font-semibold" style={{ color: 'var(--color-text-muted)' }}>
+                        Original: {originalFile.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleClear('original')}
+                        disabled={isSearching}
+                        className="tap-target inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-semibold"
+                        style={{
+                          backgroundColor: 'var(--color-surface)',
+                          borderColor: 'var(--color-border-strong)',
+                          color: 'var(--color-text)',
+                        }}
+                      >
+                        <X size={13} aria-hidden="true" />
+                        <span>Remove</span>
+                      </button>
+                    </div>
+                    <img
+                      src={originalPreviewUrl}
+                      alt="Original image preview"
+                      className="mx-auto max-h-48 w-full rounded-xl object-contain"
+                    />
+                  </div>
+                )}
               </div>
             )}
 
@@ -240,7 +381,11 @@ export function SourceFinderPage({
                 }
                 description={errorMessage}
                 isTimeout={isTimedOut}
-                onRetry={selectedFile ? () => runFinder(selectedFile) : undefined}
+                onRetry={
+                  suspiciousFile && originalFile
+                    ? () => runFinder(suspiciousFile, originalFile)
+                    : undefined
+                }
                 retryLabel="Retry Match"
                 testId="finder-error-state"
                 actions={
@@ -260,12 +405,12 @@ export function SourceFinderPage({
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="submit"
-                disabled={!selectedFile || isSearching}
+                disabled={!suspiciousFile || !originalFile || isSearching}
                 className="tap-target inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                 style={{ backgroundColor: 'var(--color-photo-teal)' }}
               >
                 <Search size={17} aria-hidden="true" />
-                <span>{isSearching ? 'Searching…' : 'Find Original Match'}</span>
+                <span>{isSearching ? 'Comparing…' : 'Compare & Find Match'}</span>
               </button>
 
               <button
@@ -315,10 +460,10 @@ export function SourceFinderPage({
               style={{ color: 'var(--color-ok)' }}
             >
               <Lock size={16} aria-hidden="true" />
-              <span>Confidence, Not Proof</span>
+              <span>Stateless · Confidence, Not Proof</span>
             </div>
             <p className="mt-1.5 mb-0 text-sm" style={{ color: 'var(--color-text)' }}>
-              {UPLOAD_CONSENT_NOTE} {KNOWN_LIMITS[2]}
+              {UPLOAD_CONSENT_NOTE} Both uploads are discarded right after comparison. {KNOWN_LIMITS[2]}
             </p>
           </section>
         </aside>
@@ -345,19 +490,19 @@ export function SourceFinderPage({
 
         {isSearching ? (
           <LoadingState
-            title="Analyzing suspicious image…"
-            description="Running perceptual hash shortlist and feature alignment."
+            title="Comparing suspicious and original images…"
+            description="Running perceptual hash, ORB/SIFT feature alignment, and SSIM difference mapping."
             testId="finder-loading-state"
           />
         ) : !result ? (
           <EmptyState
             title="No comparison run yet"
-            description="Upload a suspicious image above or click View Sample Match to inspect the output format."
+            description="Upload both a suspicious image and your original photo above, or click View Sample Match to inspect the output format."
             testId="finder-empty-state"
           />
         ) : (
           <div className="flex flex-col gap-4" data-testid="finder-result-card">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div
                 className="rounded-xl border p-4"
                 style={{
@@ -416,17 +561,35 @@ export function SourceFinderPage({
                   className="text-xs font-semibold uppercase"
                   style={{ color: 'var(--color-text-muted)' }}
                 >
-                  Matched Original ID
+                  pHash Distance / Inliers
                 </div>
-                <div data-testid="finder-original-id" className="mt-1">
-                  <code className="font-mono text-sm font-semibold">
-                    {result.matched_original_id || 'None'}
-                  </code>
+                <div data-testid="finder-metrics" className="mt-1 font-mono text-sm font-semibold">
+                  {result.phash_distance !== undefined
+                    ? `dist=${result.phash_distance} · inliers=${result.inliers ?? 0}`
+                    : result.matched_original_id || 'Stateless pair'}
+                </div>
+              </div>
+
+              <div
+                className="rounded-xl border p-4"
+                style={{
+                  backgroundColor: 'var(--color-surface-subtle)',
+                  borderColor: 'var(--color-border)',
+                }}
+              >
+                <div
+                  className="text-xs font-semibold uppercase"
+                  style={{ color: 'var(--color-text-muted)' }}
+                >
+                  Aligned SSIM
+                </div>
+                <div data-testid="finder-ssim" className="mt-1 font-mono text-base font-bold">
+                  {result.ssim !== undefined ? Number(result.ssim).toFixed(3) : '—'}
                 </div>
               </div>
             </div>
 
-            {result.diff_map_url ? (
+            {resolvedDiffUrl ? (
               <div
                 className="rounded-2xl border p-4"
                 style={{
@@ -436,7 +599,7 @@ export function SourceFinderPage({
               >
                 <h3 className="mt-0 mb-2 text-base font-bold">Difference Map</h3>
                 <img
-                  src={result.diff_map_url}
+                  src={resolvedDiffUrl}
                   alt="Source Finder highlighted difference map"
                   className="mx-auto max-h-72 w-full rounded-xl object-contain"
                 />

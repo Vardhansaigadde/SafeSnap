@@ -97,6 +97,19 @@ def protect_and_evaluate(
     return run_protection_and_eval(image_bytes=image_bytes, prompt=prompt, seed=seed)
 
 
+@app.function(image=image, gpu="T4", timeout=600)
+@modal.fastapi_endpoint(method="POST")
+async def protect_http(request) -> dict:
+    """HTTP endpoint compatible with apps/api WorkerClient._call_modal (MODAL_WORKER_URL)."""
+    form = await request.form()
+    upload = form.get("file")
+    if upload is None:
+        return {"error": "missing_file", "message": "Multipart field 'file' is required."}
+    image_bytes = await upload.read()
+    prompt = str(form.get("prompt") or "change the background to a beach")
+    return run_protection_and_eval(image_bytes=image_bytes, prompt=prompt, seed=42)
+
+
 @app.local_entrypoint()
 def main(image_path: str, prompt: str = "change the background to a beach", seed: int = 42) -> None:
     """CLI helper: `modal run workers/gpu/modal_app.py --image-path sample.png`."""

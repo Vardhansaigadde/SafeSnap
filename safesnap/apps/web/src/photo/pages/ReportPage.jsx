@@ -157,6 +157,40 @@ export function ReportPage({
             >
               {GRADE_DESCRIPTIONS[grade] || GRADE_DESCRIPTIONS.Weak}
             </p>
+            {(report.worker_mode || report.timestamp?.label) && (
+              <div className="mt-2.5 flex flex-wrap gap-2 text-xs">
+                {report.worker_mode && (
+                  <span
+                    className="rounded-full border px-2.5 py-0.5 font-mono font-semibold"
+                    style={{
+                      backgroundColor: 'var(--color-surface-subtle)',
+                      borderColor: 'var(--color-border)',
+                      color: 'var(--color-text-muted)',
+                    }}
+                  >
+                    worker: {report.worker_mode}
+                  </span>
+                )}
+                {report.timestamp?.label && (
+                  <span
+                    className="rounded-full border px-2.5 py-0.5 font-semibold"
+                    style={{
+                      backgroundColor: report.timestamp.is_rfc3161
+                        ? 'var(--color-ok-soft)'
+                        : 'var(--color-warn-soft)',
+                      borderColor: report.timestamp.is_rfc3161
+                        ? 'var(--color-ok-border)'
+                        : 'var(--color-warn-border)',
+                      color: report.timestamp.is_rfc3161
+                        ? 'var(--color-ok)'
+                        : 'var(--color-warn)',
+                    }}
+                  >
+                    {report.timestamp.label}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           <GradeBadge grade={grade} />
@@ -287,6 +321,7 @@ export function ReportPage({
         hashes={report.hashes}
         timestamp={report.timestamp}
         invisibility={report.invisibility}
+        defaultExpanded
       />
     </div>
   );

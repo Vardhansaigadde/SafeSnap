@@ -1,7 +1,7 @@
 name: ci
 on: [pull_request, push]
 jobs:
-  test:
+  api-and-packages:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -12,3 +12,16 @@ jobs:
       - run: bash scripts/check_secrets.sh
       - run: python scripts/contract_check.py
       - run: pytest -q || [ $? -eq 5 ]
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20", cache: "npm", cache-dependency-path: "apps/web/package-lock.json" }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

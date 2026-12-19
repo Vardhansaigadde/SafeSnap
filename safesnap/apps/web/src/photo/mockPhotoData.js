@@ -1,3 +1,5 @@
+import { resolveApiAssetUrl } from '../shared/apiClient';
+
 function makeSpecimenPlateSvg({ mode = 'original' }) {
   const isProtected = mode === 'protected';
   const isDiff = mode === 'diff';
@@ -176,13 +178,28 @@ export const MOCK_REPORT = {
 export const SAMPLE_FINDER_RESULT = {
   match: true,
   confidence: 0.89,
+  phash_distance: 2,
+  ssim: 0.941,
+  inliers: 42,
   matched_original_id: 'mock-demo-001',
   diff_map_url: SAMPLE_DIFF_MAP_IMAGE,
 };
 
 export function isServerFallbackTimestamp(timestamp) {
   if (!timestamp) return true;
-  if (timestamp.source === 'server' || timestamp.is_fallback === true) {
+  if (timestamp.is_rfc3161 === true || timestamp.source === 'rfc3161') {
+    return false;
+  }
+  if (
+    timestamp.is_rfc3161 === false ||
+    timestamp.source === 'server' ||
+    timestamp.is_fallback === true ||
+    timestamp.authority === 'local-ed25519'
+  ) {
+    return true;
+  }
+  const label = String(timestamp.label || '').toLowerCase();
+  if (label.includes('weak evidence') || label.includes('server timestamp')) {
     return true;
   }
   const sig = String(timestamp.signature || '').toLowerCase();
@@ -192,30 +209,45 @@ export function isServerFallbackTimestamp(timestamp) {
   return false;
 }
 
-export function buildDisplayReport(apiJob, localPreviewUrl = null) {
+export function buildDisplayReport(apiJob, localPreviewUrl = null, baseUrl = '') {
   const hasRealReport = Boolean(apiJob?.report);
   const base = hasRealReport ? apiJob.report : MOCK_REPORT;
-  const images = {
-    original_url:
-      (hasRealReport ? base.images?.original_url : null) ||
-      localPreviewUrl ||
-      SAMPLE_ORIGINAL_IMAGE,
-    protected_url:
-      (hasRealReport ? base.images?.protected_url : null) ||
-      localPreviewUrl ||
-      SAMPLE_PROTECTED_IMAGE,
-    diff_map_url: base.images?.diff_map_url || SAMPLE_DIFF_MAP_IMAGE,
-    edited_original_url:
-      base.images?.edited_original_url || SAMPLE_EDITED_ORIGINAL_IMAGE,
-    edited_protected_url:
-      base.images?.edited_protected_url || SAMPLE_EDITED_PROTECTED_IMAGE,
-    edit_source: base.images?.edit_source || 'precomputed',
-  };
+  const resolvedIsMock = hasRealReport
+    ? typeof base.is_mock === 'boolean'
+      ? base.is_mock
+      : base.worker_mode === 'mock' || base.worker_mode === 'mock-fallback'
+    : true;
+
+  const images = hasRealReport
+    ? {
+        original_url:
+          resolveApiAssetUrl(base.images?.original_url, baseUrl) ||
+          localPreviewUrl ||
+          SAMPLE_ORIGINAL_IMAGE,
+        protected_url:
+          resolveApiAssetUrl(base.images?.protected_url, baseUrl) ||
+          localPreviewUrl ||
+          SAMPLE_PROTECTED_IMAGE,
+        diff_map_url: resolveApiAssetUrl(base.images?.diff_map_url, baseUrl) || '',
+        edited_original_url: resolveApiAssetUrl(base.images?.edited_original_url, baseUrl) || '',
+        edited_protected_url: resolveApiAssetUrl(base.images?.edited_protected_url, baseUrl) || '',
+        edit_source: base.images?.edit_source || 'live',
+      }
+    : {
+        original_url: localPreviewUrl || SAMPLE_ORIGINAL_IMAGE,
+        protected_url: localPreviewUrl || SAMPLE_PROTECTED_IMAGE,
+        diff_map_url: base.images?.diff_map_url || SAMPLE_DIFF_MAP_IMAGE,
+        edited_original_url:
+          base.images?.edited_original_url || SAMPLE_EDITED_ORIGINAL_IMAGE,
+        edited_protected_url:
+          base.images?.edited_protected_url || SAMPLE_EDITED_PROTECTED_IMAGE,
+        edit_source: base.images?.edit_source || 'precomputed',
+      };
 
   return {
     ...base,
     job_id: apiJob?.job_id || base.job_id,
-    is_mock: hasRealReport ? Boolean(base.is_mock) : true,
+    is_mock: resolvedIsMock,
     images,
   };
 }

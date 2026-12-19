@@ -102,6 +102,23 @@ export function ResultPage({
             >
               {playbooks[0]?.title || 'Scam Check Result'}
             </h1>
+            {result.explanation && (
+              <p className="mt-1 mb-0 max-w-2xl text-sm" style={{ color: 'var(--color-text-muted)' }}>
+                {result.explanation}
+              </p>
+            )}
+            {result.engine && (
+              <span
+                className="mt-2 inline-block rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold"
+                style={{
+                  backgroundColor: 'var(--color-surface-subtle)',
+                  borderColor: 'var(--color-border)',
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                engine: {result.engine}
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">

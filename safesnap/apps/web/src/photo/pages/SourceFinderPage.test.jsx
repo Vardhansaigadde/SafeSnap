@@ -24,23 +24,32 @@ describe('SourceFinderPage & EvidencePage', () => {
     expect(screen.getByTestId('finder-confidence')).toHaveTextContent('89.0%');
   });
 
-  it('submits suspicious image to finderHandler and handles missing diff map', async () => {
+  it('submits suspicious + original images to finderHandler and handles missing diff map', async () => {
     const finderHandler = vi.fn().mockResolvedValue({
       match: false,
       confidence: 0.14,
-      matched_original_id: '',
+      phash_distance: 28,
+      ssim: 0.112,
+      inliers: 2,
       diff_map_url: '',
     });
 
     render(<SourceFinderPage finderHandler={finderHandler} />);
-    const input = document.querySelector('input[type="file"]');
-    const file = new File(['suspect'], 'edited.png', { type: 'image/png' });
-    fireEvent.change(input, { target: { files: [file] } });
-    fireEvent.click(screen.getByRole('button', { name: /find original match/i }));
+    const suspiciousInput = screen.getByTestId('finder-suspicious-input');
+    const originalInput = screen.getByTestId('finder-original-input');
+    const suspiciousFile = new File(['suspect'], 'edited.png', { type: 'image/png' });
+    const originalFile = new File(['orig'], 'original.png', { type: 'image/png' });
+
+    fireEvent.change(suspiciousInput, { target: { files: [suspiciousFile] } });
+    fireEvent.change(originalInput, { target: { files: [originalFile] } });
+    fireEvent.click(screen.getByRole('button', { name: /compare & find match/i }));
 
     await waitFor(() => {
       expect(screen.getByTestId('finder-match-badge')).toHaveTextContent(/no match found/i);
     });
+    expect(finderHandler).toHaveBeenCalledWith(suspiciousFile, originalFile);
+    expect(screen.getByTestId('finder-metrics')).toHaveTextContent('dist=28 · inliers=2');
+    expect(screen.getByTestId('finder-ssim')).toHaveTextContent('0.112');
     expect(screen.getByTestId('finder-diff-empty')).toBeInTheDocument();
   });
 

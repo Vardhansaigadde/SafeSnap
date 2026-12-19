@@ -191,8 +191,28 @@ def test_scam_ocr_transcribe_analyze_and_error_format(tmp_path: Path) -> None:
             json={"text": stt_text, "language": "en", "source": "stt"},
         )
         assert analyze_stt.status_code == 200
-        assert analyze_stt.json()["category"] == "digital_arrest"
-        assert analyze_stt.json()["risk_level"] == "high"
+        stt_data = analyze_stt.json()
+        assert stt_data["category"] == "digital_arrest"
+        assert stt_data["risk_level"] == "high"
+        assert stt_data["flagged"] is True
+        assert stt_data["matched_playbooks"][0]["id"] == "digital_arrest"
+        assert len(stt_data["tactics"]) >= 1
+        assert len(stt_data["report_routes"]) == 3
+
+        # YAML playbook (upi_qr) + already_paid prioritization
+        analyze_upi = client.post(
+            "/api/scam/analyze",
+            json={
+                "text": "OLX buyer: scan QR to receive Rs 4000 and enter UPI PIN to receive refund.",
+                "already_paid": True,
+            },
+        )
+        assert analyze_upi.status_code == 200
+        upi_data = analyze_upi.json()
+        assert upi_data["category"] == "upi_qr"
+        assert upi_data["already_paid"] is True
+        assert upi_data["pressure_score"] >= 88
+        assert "1930" in upi_data["actions"][0]
 
         # Unified {error, message} format for 404, 415, 413, 422
         missing = client.get("/api/photo/jobs/does-not-exist")

@@ -5,6 +5,7 @@ import {
   ListChecks,
   Loader2,
   Mic,
+  PhoneCall,
   ShieldAlert,
 } from 'lucide-react';
 import {
@@ -43,6 +44,7 @@ function detectLiveSignals(text) {
 
 export function CheckPage({
   onResultReady,
+  apiUrl = '',
   analyzeApi = analyzeScamApi,
   ocrApi = extractScamScreenshotText,
   transcribeApi = transcribeScamAudio,
@@ -53,6 +55,7 @@ export function CheckPage({
   const [isWorking, setIsWorking] = useState(false);
   const [statusText, setStatusText] = useState('');
   const [sourceNote, setSourceNote] = useState(null);
+  const [selectedChipId, setSelectedChipId] = useState(null);
   const [errorMessage, setErrorMessage] = useState(null);
   const [errorCode, setErrorCode] = useState(null);
   const [isTimedOut, setIsTimedOut] = useState(false);
@@ -79,7 +82,25 @@ export function CheckPage({
         return;
       }
 
-      const apiRes = await analyzeApi({ text: textToCheck, alreadyPaid: paidFlag });
+      const apiRes = apiUrl
+        ? await analyzeApi({ text: textToCheck, alreadyPaid: paidFlag }, { baseUrl: apiUrl })
+        : await analyzeApi({ text: textToCheck, alreadyPaid: paidFlag });
+      const hasRichApiPayload =
+        Array.isArray(apiRes?.matched_playbooks) &&
+        Array.isArray(apiRes?.tactics) &&
+        Array.isArray(apiRes?.actions);
+
+      if (hasRichApiPayload) {
+        onResultReady({
+          ...apiRes,
+          is_mock: Boolean(apiRes?.is_mock),
+          input_text: apiRes.input_text || textToCheck,
+          already_paid:
+            typeof apiRes.already_paid === 'boolean' ? apiRes.already_paid : paidFlag,
+        });
+        return;
+      }
+
       const fallback = buildMockScamAnalysis(textToCheck, {
         alreadyPaid: paidFlag,
       });
@@ -87,8 +108,9 @@ export function CheckPage({
         ...fallback,
         ...apiRes,
         is_mock: Boolean(apiRes?.is_mock),
-        input_text: textToCheck,
-        already_paid: paidFlag,
+        input_text: apiRes?.input_text || textToCheck,
+        already_paid:
+          typeof apiRes?.already_paid === 'boolean' ? apiRes.already_paid : paidFlag,
       });
     } catch (err) {
       setErrorCode(err?.error || null);
@@ -136,7 +158,7 @@ export function CheckPage({
         return;
       }
 
-      const res = await ocrApi(file);
+      const res = apiUrl ? await ocrApi(file, { baseUrl: apiUrl }) : await ocrApi(file);
       const extracted = res?.text || res?.extracted_text || '';
       if (!extracted.trim()) {
         setErrorMessage('No readable text could be extracted from that screenshot.');
@@ -179,7 +201,9 @@ export function CheckPage({
         return;
       }
 
-      const res = await transcribeApi(file);
+      const res = apiUrl
+        ? await transcribeApi(file, { baseUrl: apiUrl })
+        : await transcribeApi(file);
       const transcript = res?.text || res?.transcript || '';
       if (!transcript.trim()) {
         setErrorMessage('No speech could be transcribed from that recording.');
@@ -241,28 +265,38 @@ export function CheckPage({
               <span>Quick scenarios</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              {SAMPLE_CHIPS.map((chip) => (
-                <button
-                  key={chip.id}
-                  type="button"
-                  disabled={isWorking}
-                  onClick={() => {
-                    setMessageText(chip.text);
-                    setSourceNote(`Sample loaded: ${chip.label}`);
-                    setErrorMessage(null);
-                    setErrorCode(null);
-                    setIsTimedOut(false);
-                  }}
-                  className="tap-target cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
-                  style={{
-                    backgroundColor: 'var(--color-surface-subtle)',
-                    borderColor: 'var(--color-border-strong)',
-                    color: 'var(--color-text)',
-                  }}
-                >
-                  {chip.label}
-                </button>
-              ))}
+              {SAMPLE_CHIPS.map((chip) => {
+                const isSelected = selectedChipId === chip.id;
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    disabled={isWorking}
+                    onClick={() => {
+                      setMessageText(chip.text);
+                      setSelectedChipId(chip.id);
+                      setSourceNote(`Sample loaded: ${chip.label}`);
+                      setErrorMessage(null);
+                      setErrorCode(null);
+                      setIsTimedOut(false);
+                    }}
+                    className="tap-target cursor-pointer rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-all hover:border-indigo-400 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+                    style={{
+                      backgroundColor: isSelected
+                        ? 'var(--color-scam-violet-soft)'
+                        : 'var(--color-surface)',
+                      borderColor: isSelected
+                        ? 'var(--color-scam-violet)'
+                        : 'var(--color-border-strong)',
+                      color: isSelected
+                        ? 'var(--color-scam-violet)'
+                        : 'var(--color-text)',
+                    }}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -278,15 +312,25 @@ export function CheckPage({
               />
               <label
                 htmlFor={screenshotInputId}
-                className="tap-target flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-3 text-sm font-semibold"
+                className="tap-target flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-dashed px-4 py-3 text-left transition-colors hover:bg-indigo-50/50"
                 style={{
-                  backgroundColor: 'var(--color-surface-subtle)',
+                  backgroundColor: 'var(--color-surface-tint)',
                   borderColor: 'var(--color-scam-violet-border)',
                   color: 'var(--color-scam-violet)',
                 }}
               >
-                <ImageUp size={18} aria-hidden="true" />
-                <span>Upload Screenshot</span>
+                <span
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                  style={{ backgroundColor: 'var(--color-scam-violet-soft)' }}
+                >
+                  <ImageUp size={18} aria-hidden="true" />
+                </span>
+                <span>
+                  <span className="block text-sm font-bold">Upload Screenshot</span>
+                  <span className="block text-xs font-normal" style={{ color: 'var(--color-text-muted)' }}>
+                    OCR for JPG or PNG chat captures
+                  </span>
+                </span>
               </label>
             </div>
 
@@ -301,15 +345,25 @@ export function CheckPage({
               />
               <label
                 htmlFor={recordingInputId}
-                className="tap-target flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-3 text-sm font-semibold"
+                className="tap-target flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-dashed px-4 py-3 text-left transition-colors hover:bg-indigo-50/50"
                 style={{
-                  backgroundColor: 'var(--color-surface-subtle)',
+                  backgroundColor: 'var(--color-surface-tint)',
                   borderColor: 'var(--color-scam-violet-border)',
                   color: 'var(--color-scam-violet)',
                 }}
               >
-                <Mic size={18} aria-hidden="true" />
-                <span>Upload Recording</span>
+                <span
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                  style={{ backgroundColor: 'var(--color-scam-violet-soft)' }}
+                >
+                  <Mic size={18} aria-hidden="true" />
+                </span>
+                <span>
+                  <span className="block text-sm font-bold">Upload Recording</span>
+                  <span className="block text-xs font-normal" style={{ color: 'var(--color-text-muted)' }}>
+                    STT for MP3, WAV, M4A, or OGG calls
+                  </span>
+                </span>
               </label>
             </div>
           </div>
@@ -362,7 +416,10 @@ export function CheckPage({
               id={textareaId}
               rows={5}
               value={messageText}
-              onChange={(e) => setMessageText(e.target.value)}
+              onChange={(e) => {
+                setMessageText(e.target.value);
+                setSelectedChipId(null);
+              }}
               disabled={isWorking}
               placeholder='Paste SMS, WhatsApp/Telegram text, or upload a screenshot or call recording above...'
               className="w-full rounded-2xl border p-3.5 text-sm leading-relaxed sm:text-base"
@@ -476,6 +533,7 @@ export function CheckPage({
               onClick={() => {
                 setMessageText('');
                 setAlreadyPaid(false);
+                setSelectedChipId(null);
                 setSourceNote(null);
                 setErrorMessage(null);
                 setErrorCode(null);
@@ -523,7 +581,7 @@ export function CheckPage({
             </div>
           </div>
 
-          <div className="pt-4">
+          <div className="py-4">
             <h2
               className="mt-0 mb-1 text-sm font-bold"
               style={{ color: 'var(--color-ok)' }}
@@ -532,6 +590,19 @@ export function CheckPage({
             </h2>
             <p className="m-0 text-xs leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
               Screenshots and call audio are discarded right after analysis and never saved.
+            </p>
+          </div>
+
+          <div className="pt-4">
+            <div
+              className="flex items-center gap-1.5 text-sm font-bold"
+              style={{ color: 'var(--color-risk)' }}
+            >
+              <PhoneCall size={14} aria-hidden="true" />
+              <span>If money was already sent</span>
+            </div>
+            <p className="mt-1.5 mb-0 text-xs leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
+              Call <strong>1930</strong> right away with your UPI/bank UTR reference and preserve chat screenshots before blocking.
             </p>
           </div>
         </section>

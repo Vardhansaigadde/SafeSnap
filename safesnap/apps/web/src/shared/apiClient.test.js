@@ -8,6 +8,7 @@ import {
   findSourceMatch,
   getPhotoJobStatus,
   pollPhotoJobUntilComplete,
+  resolveApiAssetUrl,
   transcribeScamAudio,
   uploadPhotoForProtection,
   validateAudioFile,
@@ -20,6 +21,12 @@ describe('buildApiUrl & validators', () => {
       'http://localhost:8000/api/photo/protect'
     );
     expect(buildApiUrl('api/scam/analyze', '')).toBe('/api/scam/analyze');
+    expect(resolveApiAssetUrl('/api/photo/artifacts/j1/protected.png', 'http://127.0.0.1:8765')).toBe(
+      'http://127.0.0.1:8765/api/photo/artifacts/j1/protected.png'
+    );
+    expect(resolveApiAssetUrl('data:image/png;base64,abc', 'http://127.0.0.1:8765')).toBe(
+      'data:image/png;base64,abc'
+    );
   });
 
   it('validates image and audio files', () => {
@@ -160,7 +167,7 @@ describe('Photo API client (/api/photo/*)', () => {
     expect(statuses).toEqual(['running', 'done']);
     expect(job.report.grade).toBe('Strong');
 
-    const match = await findSourceMatch(file, {
+    const match = await findSourceMatch(file, file, {
       fetchImpl: mockFetch,
       baseUrl: 'http://api.test',
     });

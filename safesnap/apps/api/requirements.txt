@@ -8,3 +8,5 @@ numpy
 opencv-python-headless
 scikit-image
 httpx
+reportlab>=4.0
+pyyaml>=6.0

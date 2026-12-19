@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import {
   Camera,
+  CheckCircle2,
   FileText,
   Lock,
   ShieldCheck,
@@ -98,8 +99,15 @@ export function UploadPage({
             <ShieldCheck size={15} aria-hidden="true" />
             <span>Photo Protection</span>
           </span>
-          <span className="text-xs font-medium" style={{ color: 'var(--color-text-muted)' }}>
-            JPG or PNG, max 15 MB, resized to 512–768 px
+          <span
+            className="rounded-full border px-2.5 py-0.5 text-xs font-medium"
+            style={{
+              backgroundColor: 'var(--color-surface-subtle)',
+              borderColor: 'var(--color-border)',
+              color: 'var(--color-text-muted)',
+            }}
+          >
+            JPG or PNG · max 10 MB · 512–768 px
           </span>
         </div>
 
@@ -126,11 +134,11 @@ export function UploadPage({
               setIsDragging(false);
               handleFileSelection(e.dataTransfer?.files?.[0]);
             }}
-            className="rounded-2xl border-2 border-dashed p-6 text-center transition-colors"
+            className="rounded-2xl border-2 border-dashed p-7 text-center transition-all hover:border-teal-600/60"
             style={{
               backgroundColor: isDragging
                 ? 'var(--color-photo-teal-soft)'
-                : 'var(--color-surface-subtle)',
+                : 'var(--color-surface-tint)',
               borderColor: isDragging
                 ? 'var(--color-photo-teal)'
                 : 'var(--color-border-strong)',
@@ -267,11 +275,11 @@ export function UploadPage({
             />
           )}
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
               type="submit"
               disabled={!selectedFile || isSubmitting}
-              className="tap-target inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              className="tap-target inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-55"
               style={{ backgroundColor: 'var(--color-photo-teal)' }}
             >
               <ShieldCheck size={17} aria-hidden="true" />
@@ -282,7 +290,7 @@ export function UploadPage({
               type="button"
               onClick={onOpenCamera}
               disabled={isSubmitting}
-              className="tap-target inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold"
+              className="tap-target inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-slate-50"
               style={{
                 backgroundColor: 'var(--color-surface)',
                 borderColor: 'var(--color-border-strong)',
@@ -297,10 +305,10 @@ export function UploadPage({
               type="button"
               onClick={onOpenSampleReport}
               disabled={isSubmitting}
-              className="tap-target inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold"
+              className="tap-target inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-teal-50/60"
               style={{
-                backgroundColor: 'var(--color-surface-subtle)',
-                borderColor: 'var(--color-border)',
+                backgroundColor: 'var(--color-photo-teal-soft)',
+                borderColor: 'var(--color-photo-teal-border)',
                 color: 'var(--color-photo-teal)',
               }}
             >
@@ -311,7 +319,7 @@ export function UploadPage({
         </form>
       </section>
 
-      <aside className="lg:col-span-4" aria-label="SafeSnap Photo workflow and privacy">
+      <aside className="flex flex-col gap-4 lg:col-span-4" aria-label="SafeSnap Photo workflow and privacy">
         <section className="safesnap-card divide-y p-5" style={{ borderColor: 'var(--color-border)' }}>
           <div className="pb-4">
             <h2 className="mt-0 mb-3 text-sm font-bold" style={{ color: 'var(--color-photo-teal)' }}>
@@ -361,6 +369,24 @@ export function UploadPage({
                 </div>
               </li>
             </ol>
+          </div>
+
+          <div className="py-4">
+            <h2 className="mt-0 mb-2.5 text-sm font-bold" style={{ color: 'var(--color-text)' }}>
+              Included in every job
+            </h2>
+            <ul className="m-0 flex list-none flex-col gap-2 p-0 text-xs" style={{ color: 'var(--color-text-muted)' }}>
+              {[
+                'Invisible DCT provenance watermark',
+                'Original & protected SHA-256 hashes',
+                'RFC 3161 or labelled server timestamp',
+              ].map((item) => (
+                <li key={item} className="flex items-center gap-2">
+                  <CheckCircle2 size={14} aria-hidden="true" style={{ color: 'var(--color-photo-teal)' }} />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
           <div className="pt-4">

@@ -26,6 +26,9 @@ export interface PhotoHashes {
 export interface PhotoTimestamp {
   time: string;
   signature: string;
+  label?: string;
+  authority?: string;
+  is_rfc3161?: boolean;
   source?: 'rfc3161' | 'ed25519' | 'server' | string;
   is_fallback?: boolean;
 }
@@ -55,6 +58,7 @@ export interface PhotoReportImages {
 
 export interface PhotoReport {
   job_id: string;
+  worker_mode?: 'modal' | 'local' | 'mock' | 'mock-fallback' | string;
   is_mock?: boolean;
   hashes: PhotoHashes;
   timestamp: PhotoTimestamp;
@@ -68,18 +72,24 @@ export interface PhotoJobResponse {
   job_id: string;
   status: PhotoJobStatus;
   report: PhotoReport | null;
+  error?: string | null;
 }
 
 export interface SourceFinderResponse {
   match: boolean;
   confidence: number;
-  matched_original_id: string;
-  diff_map_url?: string;
+  phash_distance?: number;
+  ssim?: number;
+  inliers?: number;
+  matched_original_id?: string;
+  diff_map_url?: string | null;
 }
 
 export interface ScamAnalyzeRequest {
   text: string;
   already_paid: boolean;
+  language?: string;
+  source?: 'text' | 'ocr' | 'stt';
 }
 
 export interface ScamTacticHighlight {
@@ -117,12 +127,18 @@ export interface ScamReportRoute {
 }
 
 export interface ScamAnalyzeResponse {
+  category?: string;
+  signals?: string[];
+  do_this_now?: string[];
+  helpline?: string;
+  engine?: string;
   is_mock?: boolean;
   flagged: boolean;
   already_paid: boolean;
   pressure_score: number;
-  risk_level: 'critical' | 'high' | 'medium' | 'none' | string;
+  risk_level: 'critical' | 'high' | 'medium' | 'low' | 'none' | string;
   input_text: string;
+  explanation?: string;
   tactics: ScamTacticHighlight[];
   matched_playbooks: ScamMatchedPlaybook[];
   actions: string[];

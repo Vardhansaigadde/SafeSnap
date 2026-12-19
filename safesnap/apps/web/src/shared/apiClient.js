@@ -23,8 +23,8 @@ export const ALLOWED_AUDIO_MIME_TYPES = new Set([
   'audio/mp4',
   'audio/m4a',
 ]);
-export const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
-export const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+export const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 
 const DEFAULT_TIMEOUT_MS = 12000;
 const DEFAULT_RETRY_DELAY_MS = 300;
@@ -49,6 +49,14 @@ export function buildApiUrl(path, baseUrl = getApiBaseUrl()) {
   return cleanBase ? `${cleanBase}${cleanPath}` : cleanPath;
 }
 
+export function resolveApiAssetUrl(pathOrUrl, baseUrl = getApiBaseUrl()) {
+  if (!pathOrUrl) return '';
+  if (/^(data:|blob:|https?:\/\/)/i.test(pathOrUrl)) {
+    return pathOrUrl;
+  }
+  return buildApiUrl(pathOrUrl, baseUrl);
+}
+
 export function validateImageFile(file) {
   if (!file) {
     return { valid: false, error: 'Please select a JPG or PNG image first.' };
@@ -62,7 +70,7 @@ export function validateImageFile(file) {
   if (file.size > MAX_IMAGE_BYTES) {
     return {
       valid: false,
-      error: 'Image is larger than 15 MB. Please choose a smaller photo.',
+      error: 'Image is larger than 10 MB. Please choose a smaller photo.',
     };
   }
   return { valid: true, error: null };
@@ -82,7 +90,7 @@ export function validateAudioFile(file) {
   if (file.size > MAX_AUDIO_BYTES) {
     return {
       valid: false,
-      error: 'Recording is larger than 25 MB. Please upload a shorter clip.',
+      error: 'Recording is larger than 10 MB. Please upload a shorter clip.',
     };
   }
   return { valid: true, error: null };
@@ -358,7 +366,7 @@ export async function pollPhotoJobUntilComplete(
     }
     if (job.status === 'failed') {
       throw new ApiClientError(
-        job.message || 'Protection job failed on the server.',
+        job.message || job.error || 'Protection job failed on the server.',
         { error: job.error || 'job_failed' }
       );
     }
@@ -373,16 +381,27 @@ export async function pollPhotoJobUntilComplete(
 }
 
 /**
+ * Stateless Source Finder: compares suspicious + original images directly.
  * @returns {Promise<SourceFinderResponse>}
  */
-export async function findSourceMatch(file, options = {}) {
-  const validation = validateImageFile(file);
-  if (!validation.valid) {
-    throw new ApiClientError(validation.error, { error: 'invalid_file' });
+export async function findSourceMatch(suspiciousFile, originalFile, options = {}) {
+  const suspValidation = validateImageFile(suspiciousFile);
+  if (!suspValidation.valid) {
+    throw new ApiClientError(suspValidation.error, { error: 'invalid_file' });
+  }
+  const origValidation = validateImageFile(originalFile);
+  if (!origValidation.valid) {
+    throw new ApiClientError(
+      originalFile
+        ? origValidation.error
+        : 'Please also select your original JPG or PNG photo for stateless comparison.',
+      { error: 'invalid_file' }
+    );
   }
 
   const formData = new FormData();
-  formData.append('suspicious', file);
+  formData.append('suspicious', suspiciousFile);
+  formData.append('original', originalFile);
 
   const response = await requestWithRetry(
     buildApiUrl('/api/photo/finder', options.baseUrl),
