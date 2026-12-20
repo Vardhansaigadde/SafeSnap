@@ -60,3 +60,11 @@ Authoritative schemas live in `apps/api/models/photo_schemas.py`. All new v0.2 p
 ## `POST /api/photo/evidence`
 - JSON: `{"job_id": "..."}`
 - Response: `application/pdf` Evidence Pack generated via `packages/photo/evidence` (`1930` & `cybercrime.gov.in` guidance + known limits).
+
+## `POST /api/editlab/detect` & `POST /api/editlab/edit` (Photo Shield Gate)
+Authoritative schemas live in `apps/api/models/editlab_schemas.py`.
+- `POST /api/editlab/detect`: Multipart `image` (or `file`). Runs the 3-layer policy verifier and maps `valid`/`recovered` (`ai_editing=notAllowed`) to `{"status": "protected", "method": "watermark", "confidence": ..., "policy_id": "..."}`, `probable` to `{"status": "protected", "method": "fingerprint", ...}` (controllable via `SAFESNAP_FINGERPRINT_FALLBACK`), and unprotected images to `{"status": "original", "method": "none", "confidence": 0.0}`.
+- `POST /api/editlab/edit`: Multipart `image` (or `file`) + form field `prompt`. Checks protection first:
+  - Protected: does **not** run the editor and returns `{"status": "protected", "message": "Editing restricted. This photo is protected by its owner.", "method": "...", "policy_id": "..."}`.
+  - Original: runs the image editor (`workers/gpu/edit_lab` or local mock worker when `USE_MOCK_WORKER=true`, tagged `is_mock: true`, `label: "Demo result"`) and returns `{"status": "edited", "image": "/api/photo/artifacts/edits/editlab_....png", ...}`.
+- Both routes immediately schedule uploaded temp files for deletion via `CleanupScheduler`.
