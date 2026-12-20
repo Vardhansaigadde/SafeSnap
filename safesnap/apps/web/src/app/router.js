@@ -1,15 +1,14 @@
-export const PHOTO_ROUTES = ['upload', 'camera', 'report', 'finder', 'evidence'];
+export const PHOTO_ROUTES = ['upload', 'camera', 'verify', 'editlab'];
 export const SCAM_ROUTES = ['check', 'result'];
 
 const LEGACY_MAP = {
   upload: { module: 'photo', page: 'upload' },
+  protect: { module: 'photo', page: 'upload' },
   camera: { module: 'photo', page: 'camera' },
-  report: { module: 'photo', page: 'report' },
-  finder: { module: 'photo', page: 'finder' },
-  evidence: { module: 'photo', page: 'evidence' },
+  verify: { module: 'photo', page: 'verify' },
+  editlab: { module: 'photo', page: 'editlab' },
   scamshield: { module: 'scam', page: 'check' },
   check: { module: 'scam', page: 'check' },
-  result: { module: 'scam', page: 'result' },
 };
 
 export function resolveRouteFromLocation(pathname = '/', hash = '') {

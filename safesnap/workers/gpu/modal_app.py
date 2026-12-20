@@ -98,15 +98,46 @@ def protect_and_evaluate(
 
 
 @app.function(image=image, gpu="T4", timeout=600)
+def edit_bytes(
+    image_bytes: bytes,
+    prompt: str = "change the background to a beach",
+    seed: int = 42,
+) -> dict:
+    """Modal GPU entrypoint for editing an unprotected image."""
+    from workers.gpu.edit_lab import edit
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp = Path(tmp_dir)
+        in_path = tmp / "input.png"
+        out_path = tmp / "edited.png"
+        in_path.write_bytes(image_bytes)
+        edit(in_path, prompt=prompt, seed=seed, output_path=out_path)
+        edited_b64 = base64.b64encode(out_path.read_bytes()).decode("ascii")
+    return {"edited_image_b64": edited_b64}
+
+
+@app.function(image=image, gpu="T4", timeout=600)
 @modal.fastapi_endpoint(method="POST")
 async def protect_http(request) -> dict:
-    """HTTP endpoint compatible with apps/api WorkerClient._call_modal (MODAL_WORKER_URL)."""
+    """HTTP endpoint compatible with apps/api WorkerClient (protect and edit actions)."""
     form = await request.form()
     upload = form.get("file")
     if upload is None:
         return {"error": "missing_file", "message": "Multipart field 'file' is required."}
     image_bytes = await upload.read()
+    action = str(form.get("action") or "protect").strip().lower()
     prompt = str(form.get("prompt") or "change the background to a beach")
+    if action == "edit":
+        from workers.gpu.edit_lab import edit
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp = Path(tmp_dir)
+            in_path = tmp / "input.png"
+            out_path = tmp / "edited.png"
+            in_path.write_bytes(image_bytes)
+            edit(in_path, prompt=prompt, seed=42, output_path=out_path)
+            edited_b64 = base64.b64encode(out_path.read_bytes()).decode("ascii")
+        return {"edited_image_b64": edited_b64}
     return run_protection_and_eval(image_bytes=image_bytes, prompt=prompt, seed=42)
 
 

@@ -56,6 +56,63 @@ export interface PhotoReportImages {
   edit_source?: 'precomputed' | 'live' | string;
 }
 
+export interface PhotoPolicyRules {
+  ai_editing: 'notAllowed' | 'allowed' | string;
+  ai_training: 'notAllowed' | 'allowed' | string;
+}
+
+export interface PhotoProtectionPolicy {
+  version: string;
+  policy_id: string;
+  policy: PhotoPolicyRules;
+  fingerprint: string;
+  created: string;
+  expires_at?: string;
+  key_id: string;
+}
+
+export interface PhotoRobustnessRow {
+  condition: string;
+  recovered: boolean;
+  method: string;
+  decode_rate: number;
+  status: string;
+}
+
+export interface CommercialTestEntry {
+  tool: string;
+  date: string;
+  photo_id: string;
+  prompt: string;
+  original_result: string;
+  protected_result: string;
+  notes?: string;
+}
+
+export interface PhotoVerifyResponse {
+  status: 'valid' | 'recovered' | 'probable' | 'invalid' | 'not_found' | string;
+  method: 'manifest' | 'watermark' | 'fingerprint' | 'none' | string;
+  confidence: number;
+  policy: Record<string, unknown>;
+  policy_id: string;
+  notes: string;
+}
+
+export interface PhotoEditGateResponse {
+  allowed: boolean;
+  restricted?: boolean;
+  error?: string;
+  message?: string;
+  status?: string;
+  method?: string;
+  policy_id: string;
+  warning?: string | null;
+  notes?: string;
+  prompt?: string;
+  edit_mode?: 'sd-inpaint' | 'cpu-preview' | string | null;
+  edited_image_url?: string | null;
+}
+
 export interface PhotoReport {
   job_id: string;
   worker_mode?: 'modal' | 'local' | 'mock' | 'mock-fallback' | string;
@@ -66,6 +123,10 @@ export interface PhotoReport {
   tests: PhotoEditTestRow[];
   grade: ProtectionGrade;
   images: PhotoReportImages;
+  policy_id?: string | null;
+  policy?: PhotoProtectionPolicy | null;
+  robustness?: PhotoRobustnessRow[] | null;
+  commercial_tests?: CommercialTestEntry[] | null;
 }
 
 export interface PhotoJobResponse {
@@ -154,6 +215,27 @@ export interface ScamOcrResponse {
 export interface ScamTranscribeResponse {
   text: string;
   transcript?: string;
+}
+
+export interface EditLabDetectResponse {
+  status: 'protected' | 'original' | string;
+  method: 'watermark' | 'fingerprint' | 'none' | string;
+  confidence?: number;
+  policy_id?: string;
+  notes?: string;
+}
+
+export interface EditLabEditResponse {
+  status: 'protected' | 'edited' | string;
+  message?: string;
+  image?: string | null;
+  method?: 'watermark' | 'fingerprint' | 'none' | string | null;
+  confidence?: number | null;
+  policy_id?: string;
+  prompt?: string;
+  edit_mode?: string | null;
+  is_mock?: boolean;
+  label?: string | null;
 }
 
 export interface HealthResponse {

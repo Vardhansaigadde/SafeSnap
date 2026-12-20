@@ -10,8 +10,8 @@ export const PROVENANCE_SUMMARY =
 
 export const KNOWN_LIMITS = [
   'Protection is model-specific and weakened by JPEG compression, resizing, screenshots and denoisers.',
-  'Closed models (ChatGPT etc.) are not targeted and are not expected to be affected.',
-  'Source Finder gives confidence, not proof.',
+  'Enforced only in compliant tools such as SafeSnap’s own editor; closed models (ChatGPT etc.) are not targeted and are not expected to be affected.',
+  'Source Finder and fingerprint matching give confidence, not proof.',
 ];
 
 export const VICTIM_GUIDANCE = {

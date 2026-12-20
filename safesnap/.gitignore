@@ -5,6 +5,10 @@ data/results/*
 .env
 *.pem
 *.key
+*.db
+*.sqlite
+*.sqlite3
+keys/
 __pycache__/
 *.pyc
 node_modules/

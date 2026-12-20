@@ -90,3 +90,31 @@ def evaluate(
         edit_fn=edit_fn,
         **kwargs,
     )
+
+
+def verify_effect_after_embedding(
+    original: str | Path,
+    embedded_protected: str | Path,
+    edit_fn: Callable[[str | Path, str, int, str | Path | None], str] | None = None,
+    min_psnr: float = 30.0,
+    min_ssim: float = 0.88,
+    conditions: tuple[str, ...] = ("raw", "jpeg95"),
+    **kwargs,
+) -> dict:
+    """Confirm invisibility and adversarial edit disruption still hold after watermark + manifest embedding."""
+    report = evaluate(
+        original=original,
+        protected=embedded_protected,
+        edit_fn=edit_fn,
+        conditions=conditions,
+        **kwargs,
+    )
+    inv = report["invisibility"]
+    disruption_holds = any(t.get("result") in ("pass", "partial") for t in report["tests"])
+    invisibility_holds = float(inv["psnr"]) >= min_psnr and float(inv["ssim"]) >= min_ssim
+    return {
+        **report,
+        "effect_preserved": bool(disruption_holds and invisibility_holds),
+        "invisibility_ok": invisibility_holds,
+        "disruption_ok": disruption_holds,
+    }

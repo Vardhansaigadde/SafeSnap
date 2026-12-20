@@ -37,8 +37,8 @@ export const TRANSLATIONS = {
         badge: 'Photo module',
         title: 'Photo Protection',
         description:
-          'Strip EXIF location, test open-source edit resistance, and export an Evidence Pack.',
-        highlights: ['Strip EXIF GPS', 'Before and after view', 'Evidence PDF'],
+          'Strip EXIF location, protect photos, verify policies, and test Edit Lab.',
+        highlights: ['Strip EXIF GPS', 'Watermark & policy', 'Edit Lab gate'],
       },
       scamCard: {
         badge: 'Fraud guard',
@@ -53,7 +53,7 @@ export const TRANSLATIONS = {
       mockNotice: 'Task 1 App Shell — interactive mock preview only.',
       photoPlaceholderTitle: 'Photo Protection Workspace',
       photoPlaceholderBody:
-        'Upload, camera capture, before/after comparison, measured report, Source Finder, and Evidence PDF controls will live here.',
+        'Upload, camera capture, policy verify, and Edit Lab controls live here.',
       scamPlaceholderTitle: 'Scam Check Workspace',
       scamPlaceholderBody:
         'Message paste, screenshot OCR, call recording upload, pressure meter, playbook card, and family card will live here.',
@@ -75,8 +75,8 @@ export const TRANSLATIONS = {
         'SafeSnap makes AI edits harder on tested open-source editors and shows measured results, including where protection fails.',
       limits: [
         'Protection is model-specific and weakened by JPEG compression, resizing, screenshots, and denoisers.',
-        'Closed models (ChatGPT, etc.) are not targeted and are not expected to be affected.',
-        'Provenance and Source Finder provide supporting evidence and confidence, not legal proof.',
+        'Enforced only in compliant tools such as SafeSnap’s own editor; closed models (ChatGPT, etc.) are not targeted.',
+        'Provenance and policy verification provide supporting evidence and confidence, not legal proof.',
       ],
       helplineLabel: 'Victim support & reporting:',
       helplineNumber: '1930',
@@ -87,9 +87,8 @@ export const TRANSLATIONS = {
     photoNav: {
       upload: 'Upload',
       camera: 'Camera',
-      report: 'Report',
-      finder: 'Source Finder',
-      evidence: 'Evidence',
+      verify: 'Verify',
+      editlab: 'Edit Lab',
     },
     scamNav: {
       check: 'Check',
@@ -99,8 +98,6 @@ export const TRANSLATIONS = {
       uploadTitle: 'Protect a photo before sharing',
       protectBtn: 'Protect Photo',
       cameraBtn: 'Use Camera',
-      sampleBtn: 'View Sample Report',
-      evidenceBtn: 'Download Evidence PDF',
     },
     scam: {
       checkTitle: 'Check a suspicious message, screenshot, or call',
@@ -139,8 +136,8 @@ export const TRANSLATIONS = {
         badge: 'ఫోటో మాడ్యూల్',
         title: 'ఫోటో రక్షణ',
         description:
-          'EXIF లొకేషన్ డేటాను తొలగించండి, ప్రయోగాత్మక రక్షణను వర్తింపజేయండి, ఎక్కడ రక్షణ బలహీనపడుతుందో నివేదికలో చూడండి.',
-        highlights: ['EXIF & GPS తొలగింపు', 'SHA-256 + టైమ్‌స్టాంప్', 'నిజాయితీ JPEG రిపోర్ట్'],
+          'EXIF లొకేషన్ డేటాను తొలగించి, ఫోటో రక్షణ, పాలసీ ధృవీకరణ మరియు ఎడిట్ ల్యాబ్‌ను ఉపయోగించండి.',
+        highlights: ['EXIF & GPS తొలగింపు', 'వాటర్‌మార్క్ & పాలసీ', 'ఎడిట్ ల్యాబ్'],
       },
       scamCard: {
         badge: 'స్కామ్ మాడ్యూల్',
@@ -155,7 +152,7 @@ export const TRANSLATIONS = {
       mockNotice: 'Task 1 యాప్ షెల్ — మాక్ ప్రివ్యూ మాత్రమే.',
       photoPlaceholderTitle: 'ఫోటో రక్షణ వర్క్‌స్పేస్',
       photoPlaceholderBody:
-        'ఫోటో అప్‌లోడ్, కెమెరా, ముందు/తర్వాత స్లైడర్, రిపోర్ట్, సోర్స్ ఫైండర్ మరియు ఎవిడెన్స్ PDF ఇక్కడ ఉంటాయి.',
+        'ఫోటో అప్‌లోడ్, కెమెరా, ధృవీకరణ మరియు ఎడిట్ ల్యాబ్ ఇక్కడ ఉంటాయి.',
       scamPlaceholderTitle: 'స్కామ్ తనిఖీ వర్క్‌స్పేస్',
       scamPlaceholderBody:
         'మెసేజ్ పేస్ట్, స్క్రీన్‌షాట్ OCR, కాల్ రికార్డింగ్ అప్‌లోడ్, ప్రెజర్ మీటర్ మరియు ఫ్యామిలీ కార్డ్ ఇక్కడ ఉంటాయి.',
@@ -178,7 +175,7 @@ export const TRANSLATIONS = {
       limits: [
         'JPEG కంప్రెషన్, రీసైజింగ్, స్క్రీన్‌షాట్లు మరియు డీనోయిజర్ల వల్ల రక్షణ బలహీనపడుతుంది.',
         'ChatGPT వంటి క్లోజ్డ్ మోడల్స్‌పై ఇది పనిచేయదు.',
-        'సాక్ష్యం మరియు సోర్స్ ఫైండర్ సహాయక ఆధారాలు మాత్రమే, చట్టపరమైన రుజువు కాదు.',
+        'పాలసీ ధృవీకరణ సహాయక ఆధారం మాత్రమే, చట్టపరమైన రుజువు కాదు.',
       ],
       helplineLabel: 'సహాయం & ఫిర్యాదు:',
       helplineNumber: '1930',
@@ -188,9 +185,8 @@ export const TRANSLATIONS = {
     photoNav: {
       upload: 'అప్‌లోడ్',
       camera: 'కెమెరా',
-      report: 'రిపోర్ట్',
-      finder: 'సోర్స్ ఫైండర్',
-      evidence: 'సాక్ష్యం PDF',
+      verify: 'ధృవీకరించు',
+      editlab: 'ఎడిట్ ల్యాబ్',
     },
     scamNav: {
       check: 'తనిఖీ',
@@ -200,8 +196,6 @@ export const TRANSLATIONS = {
       uploadTitle: 'షేర్ చేసే ముందు ఫోటోను రక్షించండి',
       protectBtn: 'ఫోటో రక్షించండి',
       cameraBtn: 'కెమెరా ఉపయోగించండి',
-      sampleBtn: 'నమూనా రిపోర్ట్ చూడండి',
-      evidenceBtn: 'సాక్ష్యం PDF డౌన్‌లోడ్ చేయండి',
     },
     scam: {
       checkTitle: 'అనుమానాస్పద మెసేజ్, స్క్రీన్‌షాట్ లేదా కాల్ తనిఖీ చేయండి',
@@ -240,8 +234,8 @@ export const TRANSLATIONS = {
         badge: 'फोटो मॉड्यूल',
         title: 'फोटो सुरक्षा',
         description:
-          'EXIF लोकेशन हटाएं, प्रयोगात्मक सुरक्षा लागू करें, जहाँ सुरक्षा कमजोर पड़ती है वह स्पष्ट रिपोर्ट में देखें और साक्ष्य पैक बनाएं।',
-        highlights: ['EXIF और GPS हटाना', 'SHA-256 + टाइमस्टैम्प', 'ईमानदार JPEG रिपोर्ट'],
+          'EXIF लोकेशन हटाएं, फोटो सुरक्षित करें, पॉलिसी सत्यापित करें और एडिट लैब जांचें।',
+        highlights: ['EXIF और GPS हटाना', 'वॉटरमार्क व पॉलिसी', 'एडिट लैब'],
       },
       scamCard: {
         badge: 'स्कैम मॉड्यूल',
@@ -256,7 +250,7 @@ export const TRANSLATIONS = {
       mockNotice: 'Task 1 ऐप शेल — केवल मॉक प्रीव्यू।',
       photoPlaceholderTitle: 'फोटो सुरक्षा कार्यक्षेत्र',
       photoPlaceholderBody:
-        'अपलोड, कैमरा, पहले/बाद स्लाइडर, रिपोर्ट, सोर्स फाइंडर और साक्ष्य PDF विकल्प यहाँ जुड़ेंगे।',
+        'अपलोड, कैमरा, पॉलिसी सत्यापन और एडिट लैब विकल्प यहाँ हैं।',
       scamPlaceholderTitle: 'स्कैम जांच कार्यक्षेत्र',
       scamPlaceholderBody:
         'संदेश पेस्ट, स्क्रीनशॉट OCR, कॉल रिकॉर्डिंग अपलोड, प्रेशर मीटर और परिवार कार्ड यहाँ जुड़ेंगे।',
@@ -279,7 +273,7 @@ export const TRANSLATIONS = {
       limits: [
         'JPEG कम्प्रेशन, रीसाइज़, स्क्रीनशॉट और डीनॉइज़र से सुरक्षा कमजोर पड़ती है।',
         'ChatGPT जैसे क्लोज़्ड मॉडल लक्षित नहीं हैं और प्रभावित होने की उम्मीद नहीं है।',
-        'साक्ष्य और सोर्स फाइंडर सहायक प्रमाण देते हैं, कानूनी प्रमाण नहीं।',
+        'पॉलिसी सत्यापन सहायक प्रमाण देता है, कानूनी प्रमाण नहीं।',
       ],
       helplineLabel: 'पीड़ित सहायता और रिपोर्टिंग:',
       helplineNumber: '1930',
@@ -289,9 +283,8 @@ export const TRANSLATIONS = {
     photoNav: {
       upload: 'अपलोड',
       camera: 'कैमरा',
-      report: 'रिपोर्ट',
-      finder: 'सोर्स फाइंडर',
-      evidence: 'साक्ष्य PDF',
+      verify: 'सत्यापन',
+      editlab: 'एडिट लैब',
     },
     scamNav: {
       check: 'जांच',
@@ -301,8 +294,6 @@ export const TRANSLATIONS = {
       uploadTitle: 'साझा करने से पहले फोटो सुरक्षित करें',
       protectBtn: 'फोटो सुरक्षित करें',
       cameraBtn: 'कैमरा उपयोग करें',
-      sampleBtn: 'सैंपल रिपोर्ट देखें',
-      evidenceBtn: 'साक्ष्य PDF डाउनलोड करें',
     },
     scam: {
       checkTitle: 'संदिग्ध संदेश, स्क्रीनशॉट या कॉल जांचें',

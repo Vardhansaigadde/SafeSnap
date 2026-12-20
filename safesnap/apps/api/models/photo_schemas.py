@@ -1,10 +1,12 @@
 """Pydantic schemas for /api/photo/* endpoints."""
-from typing import Literal, Optional
+from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 JobStatus = Literal["queued", "running", "done", "failed"]
 TestResultLabel = Literal["pass", "partial", "fail"]
 GradeLabel = Literal["Strong", "Partial", "Weak"]
+VerifyStatus = Literal["valid", "recovered", "probable", "invalid", "not_found"]
+VerifyMethod = Literal["manifest", "watermark", "fingerprint", "none"]
 
 
 class ProtectResponse(BaseModel):
@@ -57,6 +59,28 @@ class ImagesSchema(BaseModel):
     diff_map_url: str
 
 
+class RobustnessRowSchema(BaseModel):
+    """Honest watermark/policy survival row across sharing distortions."""
+
+    condition: str
+    recovered: bool
+    method: str = "watermark"
+    decode_rate: float = 0.0
+    status: str = "fail"
+
+
+class CommercialTestSchema(BaseModel):
+    """Manual commercial-editor test log entry."""
+
+    tool: str
+    date: str
+    photo_id: str
+    prompt: str
+    original_result: str
+    protected_result: str
+    notes: str = ""
+
+
 class ReportSchema(BaseModel):
     """Protection and provenance report."""
 
@@ -68,6 +92,35 @@ class ReportSchema(BaseModel):
     grade: GradeLabel
     images: ImagesSchema
     worker_mode: Literal["modal", "local", "mock", "mock-fallback"] = "mock"
+    policy_id: Optional[str] = None
+    policy: Optional[Dict[str, Any]] = None
+    robustness: Optional[List[RobustnessRowSchema]] = None
+    commercial_tests: Optional[List[CommercialTestSchema]] = None
+
+
+class VerifyResponse(BaseModel):
+    """Response returned by POST /api/photo/verify."""
+
+    status: VerifyStatus
+    method: VerifyMethod
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    policy: Dict[str, Any] = Field(default_factory=dict)
+    policy_id: str = ""
+    notes: str = ""
+
+
+class EditGateResponse(BaseModel):
+    """Response returned by POST /api/photo/edit when editing is allowed."""
+
+    allowed: bool = True
+    status: VerifyStatus
+    method: VerifyMethod
+    policy_id: str = ""
+    warning: Optional[str] = None
+    notes: str = ""
+    prompt: str = ""
+    edit_mode: Optional[Literal["sd-inpaint", "cpu-preview"]] = None
+    edited_image_url: Optional[str] = None
 
 
 class JobStatusResponse(BaseModel):

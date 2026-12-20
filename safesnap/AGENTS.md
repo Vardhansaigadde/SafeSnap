@@ -7,3 +7,6 @@
 - Delete uploaded files after processing; do not log image content.
 - Ask before running terminal commands. The browser agent may only open localhost.
 - Show a plan and list affected files before editing. Add or update tests for every change.
+- Crypto: use the `cryptography` library (Ed25519). Never invent crypto. Sign canonical JSON (sorted keys, no whitespace). Keys come from environment paths, never the repo, never logged.
+- Tests: never weaken or delete tests to make them pass. Tamper tests must really fail on tampering.
+- New API fields are optional (backward compatible). Never edit docs/API_PHOTO.md without all three agreeing.

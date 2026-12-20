@@ -17,7 +17,7 @@ describe('Task 4 App real API integration', () => {
     URL.revokeObjectURL = originalRevokeObjectURL;
   });
 
-  it('uploads photo, polls job, and transitions to real Report without DemoModeBanner', async () => {
+  it('uploads photo, polls job, and displays Original and Protected side by side without DemoModeBanner', async () => {
     const uploadHandler = vi
       .fn()
       .mockResolvedValue({ job_id: 'live-77', status: 'queued' });
@@ -47,6 +47,9 @@ describe('Task 4 App real API integration', () => {
     );
 
     expect(screen.queryByTestId('demo-mode-banner')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /source finder/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^result$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^report$/i })).not.toBeInTheDocument();
 
     const input = document.querySelector('input[type="file"]');
     const file = new File(['img-bytes'], 'portrait.jpg', { type: 'image/jpeg' });
@@ -54,11 +57,10 @@ describe('Task 4 App real API integration', () => {
     fireEvent.click(screen.getByRole('button', { name: /protect photo/i }));
 
     await waitFor(() => {
-      expect(screen.getByTestId('photo-report-page')).toBeInTheDocument();
+      expect(screen.getByTestId('protect-side-by-side')).toBeInTheDocument();
     });
 
-    expect(screen.getByRole('heading', { name: /job live-77/i })).toBeInTheDocument();
-    expect(screen.getByTestId('grade-badge')).toHaveTextContent('Strong');
+    expect(screen.getByRole('link', { name: /download protected png/i })).toBeInTheDocument();
     expect(screen.queryByTestId('demo-mode-banner')).not.toBeInTheDocument();
   });
 
@@ -100,9 +102,8 @@ describe('Task 4 App real API integration', () => {
     fireEvent.click(screen.getByRole('button', { name: /retry upload/i }));
 
     await waitFor(() => {
-      expect(screen.getByTestId('photo-report-page')).toBeInTheDocument();
+      expect(screen.getByTestId('protect-side-by-side')).toBeInTheDocument();
     });
-    expect(screen.getByRole('heading', { name: /job live-88/i })).toBeInTheDocument();
     // Backend returned report: null -> mock metrics used -> DemoModeBanner is shown
     expect(screen.getByTestId('demo-mode-banner')).toBeInTheDocument();
   });
@@ -133,8 +134,8 @@ describe('Task 4 App real API integration', () => {
       /isolation tactic/i
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /sample report/i }));
-    expect(screen.getByTestId('photo-report-page')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /protect a photo/i }));
+    expect(screen.getByTestId('photo-upload-page')).toBeInTheDocument();
   });
 
   it('launches a direct Scam Check sample result from HomeScreen shortcut', () => {

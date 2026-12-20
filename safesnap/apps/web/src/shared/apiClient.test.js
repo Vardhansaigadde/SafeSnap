@@ -3,9 +3,12 @@ import {
   analyzeScamApi,
   ApiClientError,
   buildApiUrl,
+  checkCompliantEditorGate,
+  detectEditLabImage,
   downloadEvidencePdf,
   extractScamScreenshotText,
   findSourceMatch,
+  generateEditLabImage,
   getPhotoJobStatus,
   pollPhotoJobUntilComplete,
   resolveApiAssetUrl,
@@ -13,6 +16,7 @@ import {
   uploadPhotoForProtection,
   validateAudioFile,
   validateImageFile,
+  verifyPhotoPolicy,
 } from './apiClient';
 
 describe('buildApiUrl & validators', () => {
@@ -178,6 +182,78 @@ describe('Photo API client (/api/photo/*)', () => {
       baseUrl: 'http://api.test',
     });
     expect(pdf.filename).toBe('ev.pdf');
+  });
+
+  it('calls /api/photo/verify and handles 403 EDIT_RESTRICTED on /api/photo/edit', async () => {
+    const file = new File(['img'], 'prot.png', { type: 'image/png' });
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          status: 'valid',
+          method: 'manifest',
+          confidence: 1.0,
+          policy_id: 'pol_j1',
+          policy: {},
+          notes: 'ok',
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 403,
+        json: async () => ({
+          error: 'EDIT_RESTRICTED',
+          message: 'Editing refused.',
+          policy_id: 'pol_j1',
+        }),
+      });
+
+    const verified = await verifyPhotoPolicy(file, {
+      fetchImpl: mockFetch,
+      baseUrl: 'http://api.test',
+    });
+    expect(verified.status).toBe('valid');
+
+    const gate = await checkCompliantEditorGate(file, 'beach', {
+      fetchImpl: mockFetch,
+      baseUrl: 'http://api.test',
+    });
+    expect(gate.restricted).toBe(true);
+    expect(gate.error).toBe('EDIT_RESTRICTED');
+    expect(gate.policy_id).toBe('pol_j1');
+  });
+
+  it('calls /api/editlab/detect and /api/editlab/edit', async () => {
+    const file = new File(['img'], 'photo.png', { type: 'image/png' });
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ status: 'original', method: 'none' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          status: 'edited',
+          image: '/api/photo/artifacts/edits/editlab_1.png',
+          is_mock: true,
+          label: 'Demo result',
+        }),
+      });
+
+    const detected = await detectEditLabImage(file, {
+      fetchImpl: mockFetch,
+      baseUrl: 'http://api.test',
+    });
+    expect(detected.status).toBe('original');
+
+    const edited = await generateEditLabImage(file, 'beach', {
+      fetchImpl: mockFetch,
+      baseUrl: 'http://api.test',
+    });
+    expect(edited.status).toBe('edited');
+    expect(edited.label).toBe('Demo result');
   });
 
   it('throws ApiClientError when polled job returns failed status', async () => {

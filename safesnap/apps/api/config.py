@@ -8,6 +8,9 @@ from typing import Tuple
 from apps.api.services.photo.cleanup import CleanupScheduler
 from apps.api.services.photo.job_store import JobStore
 from apps.api.services.photo.worker_client import WorkerClient
+from packages.photo.provenance.policy import DEFAULT_POLICY_TTL_DAYS
+from packages.photo.provenance.registry import PolicyRegistry
+from packages.photo.provenance.signing import PolicySigner
 from packages.photo.provenance.timestamp import DEFAULT_PUBLIC_TSA_URL, TimestampSigner
 from packages.photo.sourcefinder.finder import SourceFinder
 
@@ -50,6 +53,10 @@ class Settings:
     )
     upload_ttl_seconds: float = 60.0
     mock_delay_seconds: float = 0.5
+    policy_ttl_days: int = DEFAULT_POLICY_TTL_DAYS
+    policy_registry_path: str = ""
+    phash_threshold: int = 10
+    fingerprint_fallback: bool = True
 
     @property
     def max_upload_bytes(self) -> int:
@@ -83,6 +90,12 @@ class Settings:
             ),
             upload_ttl_seconds=float(os.environ.get("UPLOAD_TTL_SECONDS", "60")),
             mock_delay_seconds=float(os.environ.get("SAFESNAP_MOCK_DELAY_SECONDS", "0.5")),
+            policy_ttl_days=int(os.environ.get("SAFESNAP_POLICY_TTL_DAYS", str(DEFAULT_POLICY_TTL_DAYS))),
+            policy_registry_path=os.environ.get("SAFESNAP_POLICY_REGISTRY_PATH", "").strip(),
+            phash_threshold=int(os.environ.get("SAFESNAP_PHASH_THRESHOLD", "10")),
+            fingerprint_fallback=_parse_bool(
+                os.environ.get("SAFESNAP_FINGERPRINT_FALLBACK", "true"), default=True
+            ),
         )
 
 
@@ -97,6 +110,13 @@ class AppContainer:
         self.artifacts_dir.mkdir(parents=True, exist_ok=True)
 
         self.job_store = JobStore(settings.data_dir / "safesnap.db")
+        registry_db = (
+            Path(settings.policy_registry_path)
+            if settings.policy_registry_path
+            else settings.data_dir / "policy_registry.db"
+        )
+        self.policy_registry = PolicyRegistry(registry_db)
+        self.policy_signer = PolicySigner.from_env_or_ephemeral()
         self.cleanup = CleanupScheduler(default_delay_seconds=settings.upload_ttl_seconds)
         self.signer = TimestampSigner.from_env_or_ephemeral(tsa_url=settings.rfc3161_tsa_url)
         self.worker_client = WorkerClient(
@@ -110,4 +130,5 @@ class AppContainer:
 
     def close(self) -> None:
         self.cleanup.cancel_all()
+        self.policy_registry.close()
         self.job_store.close()

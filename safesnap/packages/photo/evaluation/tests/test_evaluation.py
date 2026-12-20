@@ -17,6 +17,7 @@ from packages.photo.evaluation import (
     compute_ssim,
     evaluate,
     load_evaluation_thresholds,
+    verify_effect_after_embedding,
 )
 
 
@@ -97,3 +98,21 @@ def test_evaluate_entrypoint(tmp_path: Path) -> None:
     assert "invisibility" in report
     assert len(report["tests"]) == 4
     assert report["grade"] in ("Strong", "Partial", "Weak")
+
+    # Realistic embedded image (+1/-1 pixel perturbation preserves PSNR >= 30 dB)
+    embedded = tmp_path / "embedded_prot.png"
+    arr = np.asarray(Image.open(orig).convert("RGB"), dtype=np.int16)
+    Image.fromarray(np.clip(arr + 1, 0, 255).astype(np.uint8), mode="RGB").save(embedded, format="PNG")
+
+    post_embed = verify_effect_after_embedding(
+        original=orig,
+        embedded_protected=embedded,
+        edit_fn=mock_edit,
+        conditions=("raw", "jpeg95"),
+        work_dir=tmp_path / "post_embed_work",
+        lpips_fn=lambda a, b: 0.42,
+        clip_fn=lambda a, p: 0.18,
+    )
+    assert post_embed["invisibility_ok"] is True
+    assert post_embed["disruption_ok"] is True
+    assert post_embed["effect_preserved"] is True

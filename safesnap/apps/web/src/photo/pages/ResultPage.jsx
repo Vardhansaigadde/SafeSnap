@@ -3,6 +3,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../shared/StateNotice';
 import { BeforeAfterSlider } from '../components/BeforeAfterSlider';
 import { DownloadActions } from '../components/EvidenceButton';
 import { GradeBadge } from '../components/GradeBadge';
+import { PolicyCard } from '../components/PolicyCard';
 import { ProcessingTracker } from '../components/ProcessingTracker';
 import { ProofCard } from '../components/ProofCard';
 import { SideBySideEdits } from '../components/SideBySideEdits';
@@ -192,6 +193,8 @@ export function ResultPage({
         timestamp={report.timestamp}
         invisibility={report.invisibility}
       />
+
+      <PolicyCard policy={report.policy} policyId={report.policy_id} />
     </div>
   );
 }

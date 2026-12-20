@@ -14,6 +14,9 @@ describe('i18n EN / TE / HI dictionary', () => {
       expect(msg.privacySheet.points.length).toBeGreaterThan(0);
       expect(msg.footer.limits.length).toBeGreaterThan(0);
       expect(msg.footer.helplineNumber).toBe('1930');
+      expect(msg.photoNav.result).toBeUndefined();
+      expect(msg.photoNav.report).toBeUndefined();
+      expect(msg.photoNav.finder).toBeUndefined();
     }
   });
 

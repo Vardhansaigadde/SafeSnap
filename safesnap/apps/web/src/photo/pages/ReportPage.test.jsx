@@ -34,6 +34,9 @@ describe('ReportPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /show metric curve/i }));
     expect(screen.getByTestId('robustness-chart')).toBeInTheDocument();
     expect(screen.getByTestId('proof-card')).toBeInTheDocument();
+    expect(screen.getByTestId('policy-card')).toBeInTheDocument();
+    expect(screen.getByTestId('robustness-table-card')).toBeInTheDocument();
+    expect(screen.getByTestId('commercial-tests-card')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /download protected photo/i })
     ).toBeEnabled();

@@ -105,10 +105,10 @@ async def protect_image(
 def get_artifact(job_id: str, filename: str, request: Request) -> FileResponse:
     """Serve temporary original, protected, or difference-map PNG artifacts."""
     container: AppContainer = request.app.state.container
-    if job_id == "finder":
+    if job_id in {"finder", "edits"}:
         if not filename.endswith(".png") or "/" in filename or "\\" in filename or ".." in filename:
             raise ApiServiceError(404, "artifact_not_found", "Artifact not found.")
-        target = container.artifacts_dir / "finder" / filename
+        target = container.artifacts_dir / job_id / filename
     else:
         if filename not in _ALLOWED_ARTIFACTS or "/" in job_id or "\\" in job_id or ".." in job_id:
             raise ApiServiceError(404, "artifact_not_found", "Artifact not found.")

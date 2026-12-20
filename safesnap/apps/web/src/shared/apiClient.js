@@ -7,6 +7,10 @@ import { getApiBaseUrl } from './env';
  * @typedef {import('./api-types').PhotoJobResponse} PhotoJobResponse
  * @typedef {import('./api-types').PhotoReport} PhotoReport
  * @typedef {import('./api-types').SourceFinderResponse} SourceFinderResponse
+ * @typedef {import('./api-types').PhotoVerifyResponse} PhotoVerifyResponse
+ * @typedef {import('./api-types').PhotoEditGateResponse} PhotoEditGateResponse
+ * @typedef {import('./api-types').EditLabDetectResponse} EditLabDetectResponse
+ * @typedef {import('./api-types').EditLabEditResponse} EditLabEditResponse
  * @typedef {import('./api-types').ScamAnalyzeResponse} ScamAnalyzeResponse
  * @typedef {import('./api-types').ScamOcrResponse} ScamOcrResponse
  * @typedef {import('./api-types').ScamTranscribeResponse} ScamTranscribeResponse
@@ -416,6 +420,162 @@ export async function findSourceMatch(suspiciousFile, originalFile, options = {}
   const data = await response.json();
   if (typeof data?.match !== 'boolean') {
     throw new ApiClientError('Server response did not include a valid match result.', {
+      error: 'invalid_response',
+    });
+  }
+  return data;
+}
+
+/**
+ * Verify v0.2 policy manifest, 32-bit watermark ID, or pHash fingerprint.
+ * @returns {Promise<PhotoVerifyResponse>}
+ */
+export async function verifyPhotoPolicy(file, options = {}) {
+  const validation = validateImageFile(file);
+  if (!validation.valid) {
+    throw new ApiClientError(validation.error, { error: 'invalid_file' });
+  }
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response = await requestWithRetry(
+    buildApiUrl('/api/photo/verify', options.baseUrl),
+    { method: 'POST', body: formData },
+    {
+      ...options,
+      retries: options.retries ?? 1,
+      fallbackErrorMessage: 'Policy verification failed',
+    }
+  );
+
+  const data = await response.json();
+  if (!data?.status) {
+    throw new ApiClientError('Server response did not include a verification status.', {
+      error: 'invalid_response',
+    });
+  }
+  return data;
+}
+
+/**
+ * Test SafeSnap compliant editor gate (POST /api/photo/edit).
+ * Returns `{ restricted: true, error: 'EDIT_RESTRICTED', message, policy_id }` on HTTP 403.
+ * @returns {Promise<PhotoEditGateResponse>}
+ */
+export async function checkCompliantEditorGate(
+  file,
+  prompt = 'change the background to a beach',
+  options = {}
+) {
+  const validation = validateImageFile(file);
+  if (!validation.valid) {
+    throw new ApiClientError(validation.error, { error: 'invalid_file' });
+  }
+
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('prompt', prompt);
+
+  const fetchImpl = options.fetchImpl || fetch;
+  const response = await fetchOnceWithTimeout(
+    buildApiUrl('/api/photo/edit', options.baseUrl),
+    { method: 'POST', body: formData },
+    {
+      fetchImpl,
+      timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      signal: options.signal,
+    }
+  );
+
+  if (response.status === 403) {
+    const payload = await response.json().catch(() => ({}));
+    if (payload?.error === 'EDIT_RESTRICTED') {
+      return {
+        allowed: false,
+        restricted: true,
+        error: payload.error,
+        message: payload.message || 'Editing is restricted by the image protection policy.',
+        policy_id: payload.policy_id || '',
+      };
+    }
+  }
+
+  if (!response.ok) {
+    throw await parseApiErrorResponse(response, 'Compliant editor gate check failed');
+  }
+
+  const data = await response.json();
+  return {
+    restricted: false,
+    ...data,
+  };
+}
+
+/**
+ * Edit Lab detect: POST /api/editlab/detect -> {status: "protected"|"original", method}.
+ * @returns {Promise<EditLabDetectResponse>}
+ */
+export async function detectEditLabImage(file, options = {}) {
+  const validation = validateImageFile(file);
+  if (!validation.valid) {
+    throw new ApiClientError(validation.error, { error: 'invalid_file' });
+  }
+
+  const formData = new FormData();
+  formData.append('image', file);
+
+  const response = await requestWithRetry(
+    buildApiUrl('/api/editlab/detect', options.baseUrl),
+    { method: 'POST', body: formData },
+    {
+      ...options,
+      retries: options.retries ?? 1,
+      fallbackErrorMessage: 'Edit Lab detection failed',
+    }
+  );
+
+  const data = await response.json();
+  if (!data?.status) {
+    throw new ApiClientError('Server response did not include a detection status.', {
+      error: 'invalid_response',
+    });
+  }
+  return data;
+}
+
+/**
+ * Edit Lab generate: POST /api/editlab/edit -> {status: "protected", message} or {status: "edited", image}.
+ * @returns {Promise<EditLabEditResponse>}
+ */
+export async function generateEditLabImage(file, prompt, options = {}) {
+  const validation = validateImageFile(file);
+  if (!validation.valid) {
+    throw new ApiClientError(validation.error, { error: 'invalid_file' });
+  }
+  if (!prompt || !String(prompt).trim()) {
+    throw new ApiClientError('Please enter an edit prompt first.', {
+      error: 'empty_prompt',
+    });
+  }
+
+  const formData = new FormData();
+  formData.append('image', file);
+  formData.append('prompt', String(prompt).trim());
+
+  const response = await requestWithRetry(
+    buildApiUrl('/api/editlab/edit', options.baseUrl),
+    { method: 'POST', body: formData },
+    {
+      ...options,
+      retries: options.retries ?? 0,
+      fallbackErrorMessage: 'Edit Lab generation failed',
+    }
+  );
+
+  const data = await response.json();
+  if (!data?.status) {
+    throw new ApiClientError('Server response did not include an edit status.', {
       error: 'invalid_response',
     });
   }

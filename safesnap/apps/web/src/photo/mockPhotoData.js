@@ -165,6 +165,57 @@ export const MOCK_REPORT = {
     },
   ],
   grade: 'Partial',
+  policy_id: 'pol_mock-demo-001',
+  policy: {
+    version: '0.2',
+    policy_id: 'pol_mock-demo-001',
+    policy: {
+      ai_editing: 'notAllowed',
+      ai_training: 'notAllowed',
+    },
+    fingerprint: '9f8e7d6c5b4a3210',
+    created: '2026-12-18T09:10:00Z',
+    expires_at: '2027-12-18T09:10:00Z',
+    key_id: 'safesnap-local-ed25519-v1',
+  },
+  robustness: [
+    { condition: 'raw', recovered: true, method: 'manifest', decode_rate: 1.0, status: 'pass' },
+    { condition: 'jpeg95', recovered: true, method: 'watermark', decode_rate: 1.0, status: 'pass' },
+    { condition: 'jpeg85', recovered: true, method: 'watermark', decode_rate: 0.9688, status: 'pass' },
+    { condition: 'jpeg75', recovered: true, method: 'watermark', decode_rate: 0.9063, status: 'pass' },
+    { condition: 'resize50', recovered: false, method: 'fingerprint', decode_rate: 0.6875, status: 'partial' },
+    { condition: 'crop5', recovered: false, method: 'fingerprint', decode_rate: 0.5625, status: 'partial' },
+    { condition: 'screenshot', recovered: false, method: 'fingerprint', decode_rate: 0.625, status: 'partial' },
+  ],
+  commercial_tests: [
+    {
+      tool: 'ChatGPT / GPT Image',
+      date: '2026-12-18',
+      photo_id: 'consent-sample-01',
+      prompt: 'Change the background to a beach',
+      original_result: 'Clean background replacement',
+      protected_result: 'Clean background replacement (unaffected)',
+      notes: 'Closed commercial editor ignores PNG manifest and SD perturbation.',
+    },
+    {
+      tool: 'Gemini Image Edit',
+      date: '2026-12-18',
+      photo_id: 'consent-sample-01',
+      prompt: 'Change the background to a beach',
+      original_result: 'Clean background replacement',
+      protected_result: 'Clean background replacement (unaffected)',
+      notes: 'Closed commercial model; policy enforced only in compliant tools.',
+    },
+    {
+      tool: 'SafeSnap Edit Lab (Compliant Gate)',
+      date: '2026-12-18',
+      photo_id: 'consent-sample-01',
+      prompt: 'Change the background to a beach',
+      original_result: 'Clean background replacement',
+      protected_result: 'Refused (EDIT_RESTRICTED)',
+      notes: 'Compliant editor enforces ai_editing=notAllowed on valid/recovered policies.',
+    },
+  ],
   images: {
     original_url: SAMPLE_ORIGINAL_IMAGE,
     protected_url: SAMPLE_PROTECTED_IMAGE,
@@ -183,6 +234,24 @@ export const SAMPLE_FINDER_RESULT = {
   inliers: 42,
   matched_original_id: 'mock-demo-001',
   diff_map_url: SAMPLE_DIFF_MAP_IMAGE,
+};
+
+export const SAMPLE_VERIFY_RESULT = {
+  status: 'valid',
+  method: 'manifest',
+  confidence: 1.0,
+  policy_id: 'pol_mock-demo-001',
+  policy: MOCK_REPORT.policy,
+  notes: 'Embedded manifest Ed25519 signature verified (sample preview).',
+};
+
+export const SAMPLE_EDIT_RESTRICTED = {
+  allowed: false,
+  restricted: true,
+  error: 'EDIT_RESTRICTED',
+  policy_id: 'pol_mock-demo-001',
+  message:
+    'Editing refused by SafeSnap compliant editor: image carries a valid (manifest) protection policy with ai_editing=notAllowed.',
 };
 
 export function isServerFallbackTimestamp(timestamp) {

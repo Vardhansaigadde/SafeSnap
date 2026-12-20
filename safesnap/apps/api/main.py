@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from apps.api.config import AppContainer, Settings
 from apps.api.models.common import ErrorResponse
+from apps.api.routes.editlab import router as editlab_router
 from apps.api.routes.health import router as health_router
 from apps.api.routes.photo import router as photo_router
 from apps.api.routes.scam import router as scam_router
@@ -76,6 +77,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
 
     application.include_router(health_router)
     application.include_router(photo_router)
+    application.include_router(editlab_router)
     application.include_router(scam_router)
     return application
 

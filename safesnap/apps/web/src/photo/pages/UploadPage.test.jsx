@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MOCK_REPORT } from '../mockPhotoData';
 import { UploadPage } from './UploadPage';
 
 describe('UploadPage', () => {
@@ -44,6 +45,26 @@ describe('UploadPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /remove/i }));
     expect(screen.queryByAltText('Selected preview')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /protect photo/i })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /protect photo/i })).not.toBeInTheDocument();
+
+    // Phone capture input fallback is present
+    const captureInput = screen.getByTestId('phone-camera-capture-input');
+    expect(captureInput).toHaveAttribute('capture', 'environment');
+  });
+
+  it('shows Original and Protected side by side with Download Protected PNG when report is ready', () => {
+    render(
+      <UploadPage
+        report={MOCK_REPORT}
+        onSubmitFile={vi.fn()}
+        onOpenCamera={vi.fn()}
+        onOpenSampleReport={vi.fn()}
+        onOpenEditLab={vi.fn()}
+      />
+    );
+
+    const sideBySide = screen.getByTestId('protect-side-by-side');
+    expect(sideBySide).toHaveTextContent(/original vs\. protected/i);
+    expect(screen.getByRole('link', { name: /download protected png/i })).toBeInTheDocument();
   });
 });

@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import {
   Camera,
-  FileText,
   ImagePlus,
   Lock,
-  Search,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Upload,
 } from 'lucide-react';
 import { getMessages } from '../shared/i18n';
@@ -37,7 +36,7 @@ const HERO_SHARE_SCENARIOS = [
     strength: 38,
     barColor: '#dc2626',
     textColor: '#f87171',
-    outcome: 'Heavy JPEG compression weakens protection. Keep your Evidence Pack.',
+    outcome: 'Heavy JPEG compression weakens protection.',
   },
 ];
 
@@ -270,11 +269,8 @@ export function HomeScreen({
                   <div className="text-right">
                     <div className="text-sm font-bold text-white">
                       {exifStripped
-                        ? 'EXIF stripped + hash'
-                        : 'Hash sealed (EXIF kept)'}
-                    </div>
-                    <div className="mt-0.5 text-xs text-emerald-100">
-                      Evidence Pack generated
+                        ? 'EXIF stripped + watermark'
+                        : 'Watermark only (EXIF kept)'}
                     </div>
                   </div>
                 </div>
@@ -556,7 +552,7 @@ export function HomeScreen({
             </button>
             <button
               type="button"
-              onClick={() => openPhoto('report')}
+              onClick={() => openPhoto('upload')}
               className="tap-target inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
               style={{
                 backgroundColor: 'var(--color-surface)',
@@ -564,12 +560,12 @@ export function HomeScreen({
                 color: 'var(--color-text)',
               }}
             >
-              <FileText size={14} aria-hidden="true" />
-              <span>Sample report</span>
+              <ShieldCheck size={14} aria-hidden="true" />
+              <span>Protect a photo</span>
             </button>
             <button
               type="button"
-              onClick={() => openPhoto('finder')}
+              onClick={() => openPhoto('verify')}
               className="tap-target inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
               style={{
                 backgroundColor: 'var(--color-surface)',
@@ -577,8 +573,21 @@ export function HomeScreen({
                 color: 'var(--color-text)',
               }}
             >
-              <Search size={14} aria-hidden="true" />
-              <span>Source Finder</span>
+              <ShieldCheck size={14} aria-hidden="true" />
+              <span>Verify</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openPhoto('editlab')}
+              className="tap-target inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
+              style={{
+                backgroundColor: 'var(--color-surface)',
+                borderColor: 'var(--color-border-strong)',
+                color: 'var(--color-text)',
+              }}
+            >
+              <Sparkles size={14} aria-hidden="true" />
+              <span>Edit Lab</span>
             </button>
           </div>
         </div>

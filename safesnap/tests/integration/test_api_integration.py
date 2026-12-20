@@ -74,13 +74,63 @@ def test_photo_flow_mock_and_stateless_finder_and_cleanup(tmp_path: Path, monkey
         assert report["timestamp"]["label"] == WEAK_FALLBACK_LABEL
         assert len(report["hashes"]["original_sha256"]) == 64
         assert len(report["hashes"]["protected_sha256"]) == 64
+        assert report["policy_id"] == f"pol_{job_id}"
+        assert report["policy"]["policy"]["ai_editing"] == "notAllowed"
+        assert len(report["robustness"]) >= 5
 
-        # 4. Verify watermark is present in final PNG and hash matches final PNG bytes
+        # 4. Verify watermark is present in final PNG and /api/photo/verify + /api/photo/edit work
         prot_art = client.get(report["images"]["protected_url"])
         assert prot_art.status_code == 200
         with Image.open(BytesIO(prot_art.content)) as prot_img:
             wm = extract_watermark(prot_img)
             assert wm.valid_crc is True
+
+        verify_valid = client.post(
+            "/api/photo/verify",
+            files={"file": ("protected.png", prot_art.content, "image/png")},
+        )
+        assert verify_valid.status_code == 200
+        assert verify_valid.json()["status"] == "valid"
+        assert verify_valid.json()["method"] == "manifest"
+        assert verify_valid.json()["policy_id"] == f"pol_{job_id}"
+
+        # Compliant editor gate refuses protected image with EDIT_RESTRICTED
+        gate_refuse = client.post(
+            "/api/photo/edit",
+            files={"file": ("protected.png", prot_art.content, "image/png")},
+            data={"prompt": "change the background to a beach"},
+        )
+        assert gate_refuse.status_code == 403
+        assert gate_refuse.json()["error"] == "EDIT_RESTRICTED"
+        assert gate_refuse.json()["policy_id"] == f"pol_{job_id}"
+
+        # Stripped metadata -> verify returns recovered (watermark), NOT valid
+        stripped_buf = BytesIO()
+        with Image.open(BytesIO(prot_art.content)) as prot_img:
+            Image.fromarray(np.asarray(prot_img.convert("RGB"))).save(stripped_buf, format="PNG")
+        verify_rec = client.post(
+            "/api/photo/verify",
+            files={"file": ("stripped.png", stripped_buf.getvalue(), "image/png")},
+        )
+        assert verify_rec.status_code == 200
+        assert verify_rec.json()["status"] == "recovered"
+        assert verify_rec.json()["method"] == "watermark"
+
+        # Unprotected unrelated image -> edit gate allows and returns edited image URL
+        unrelated = _textured_image_bytes(size=(512, 512), seed=99, fmt="PNG")
+        gate_ok = client.post(
+            "/api/photo/edit",
+            files={"file": ("clean.png", unrelated, "image/png")},
+            data={"prompt": "change the background to a beach"},
+        )
+        assert gate_ok.status_code == 200
+        gate_data = gate_ok.json()
+        assert gate_data["allowed"] is True
+        assert gate_data["prompt"] == "change the background to a beach"
+        assert gate_data["edited_image_url"].startswith("/api/photo/artifacts/edits/")
+        edited_art = client.get(gate_data["edited_image_url"])
+        assert edited_art.status_code == 200
+        assert edited_art.content != unrelated
 
         # 5. Stateless Source Finder with BOTH suspicious + original
         finder_resp = client.post(

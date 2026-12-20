@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { FileText, Search, ShieldCheck, Upload } from 'lucide-react';
 import { EmptyState, ErrorState, LoadingState } from '../../shared/StateNotice';
 import { BeforeAfterSlider } from '../components/BeforeAfterSlider';
+import { CommercialTestsCard } from '../components/CommercialTestsCard';
 import { DownloadActions } from '../components/EvidenceButton';
 import { GradeBadge } from '../components/GradeBadge';
+import { PolicyCard } from '../components/PolicyCard';
 import { ProcessingTracker } from '../components/ProcessingTracker';
 import { ProofCard } from '../components/ProofCard';
 import { RobustnessChart } from '../components/RobustnessChart';
+import { RobustnessTable } from '../components/RobustnessTable';
 import { SideBySideEdits } from '../components/SideBySideEdits';
 import { TestTable } from '../components/TestTable';
 import { WhereItFailsBox } from '../components/WhereItFailsBox';
@@ -323,6 +326,12 @@ export function ReportPage({
         invisibility={report.invisibility}
         defaultExpanded
       />
+
+      <PolicyCard policy={report.policy} policyId={report.policy_id} />
+
+      <RobustnessTable rows={report.robustness} />
+
+      <CommercialTestsCard tests={report.commercial_tests} />
     </div>
   );
 }

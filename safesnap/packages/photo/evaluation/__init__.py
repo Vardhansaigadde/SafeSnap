@@ -8,7 +8,7 @@ from .metrics import (
     compute_psnr,
     compute_ssim,
 )
-from .pipeline import evaluate, evaluate_protection
+from .pipeline import evaluate, evaluate_protection, verify_effect_after_embedding
 from .transforms import STANDARD_CONDITIONS, apply_condition
 
 __all__ = [
@@ -24,4 +24,5 @@ __all__ = [
     "evaluate",
     "evaluate_protection",
     "load_evaluation_thresholds",
+    "verify_effect_after_embedding",
 ]

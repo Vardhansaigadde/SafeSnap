@@ -2,25 +2,24 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Camera,
   FileText,
-  ImagePlus,
-  Search,
   ShieldAlert,
+  ShieldCheck,
+  Sparkles,
   Upload,
 } from 'lucide-react';
 import { AppShell } from './app/AppShell';
 import { HomeScreen } from './app/HomeScreen';
-import { buildDisplayReport, MOCK_REPORT } from './photo/mockPhotoData';
+import { resolveRouteFromLocation } from './app/router';
+import { buildDisplayReport } from './photo/mockPhotoData';
 import { CameraPage } from './photo/pages/CameraPage';
-import { ReportPage } from './photo/pages/ReportPage';
-import { ResultPage as PhotoResultPage } from './photo/pages/ResultPage';
-import { SourceFinderPage } from './photo/pages/SourceFinderPage';
+import { EditLabPage } from './photo/pages/EditLabPage';
 import { UploadPage } from './photo/pages/UploadPage';
+import { VerifyPage } from './photo/pages/VerifyPage';
 import { buildMockScamAnalysis } from './scam/mockScamData';
 import { CheckPage } from './scam/pages/CheckPage';
 import { ResultPage as ScamResultPage } from './scam/pages/ResultPage';
 import {
   analyzeScamApi,
-  downloadEvidencePdf,
   pollPhotoJobUntilComplete,
   uploadPhotoForProtection,
 } from './shared/apiClient';
@@ -30,13 +29,36 @@ import { getMessages } from './shared/i18n';
 const PHOTO_SUBVIEWS = [
   { id: 'upload', key: 'upload', Icon: Upload },
   { id: 'camera', key: 'camera', Icon: Camera },
-  { id: 'result', key: 'result', Icon: ImagePlus },
-  { id: 'report', key: 'report', Icon: FileText },
-  { id: 'finder', key: 'finder', Icon: Search },
+  { id: 'verify', key: 'verify', Icon: ShieldCheck },
+  { id: 'editlab', key: 'editlab', Icon: Sparkles },
 ];
 
+function resolveInitialRoute(initialTab, initialPhotoView, initialScamView) {
+  if (initialTab !== undefined) {
+    return {
+      tab: initialTab,
+      photoView: initialPhotoView || 'upload',
+      scamView: initialScamView || 'check',
+    };
+  }
+  if (typeof window !== 'undefined' && (window.location.hash || (window.location.pathname && window.location.pathname !== '/'))) {
+    const resolved = resolveRouteFromLocation(window.location.pathname, window.location.hash);
+    if (resolved.module === 'photo') {
+      return { tab: 'photo', photoView: resolved.page, scamView: initialScamView || 'check' };
+    }
+    if (resolved.module === 'scam') {
+      return { tab: 'scam', photoView: initialPhotoView || 'upload', scamView: resolved.page };
+    }
+  }
+  return {
+    tab: 'home',
+    photoView: initialPhotoView || 'upload',
+    scamView: initialScamView || 'check',
+  };
+}
+
 export function App({
-  initialTab = 'home',
+  initialTab,
   initialPhotoView = 'upload',
   initialScamView = 'check',
   initialLanguage = 'en',
@@ -48,19 +70,19 @@ export function App({
   pollHandler = pollPhotoJobUntilComplete,
 }) {
   const env = getEnvConfig();
-  const [activeTab, setActiveTab] = useState(initialTab);
-  const [photoView, setPhotoView] = useState(initialPhotoView);
+  const initialRoute = resolveInitialRoute(initialTab, initialPhotoView, initialScamView);
+  const [activeTab, setActiveTab] = useState(initialRoute.tab);
+  const [photoView, setPhotoView] = useState(initialRoute.photoView);
   const [isSubmittingPhoto, setIsSubmittingPhoto] = useState(false);
   const [jobStatus, setJobStatus] = useState('done');
   const [jobStatusText, setJobStatusText] = useState('');
   const [photoError, setPhotoError] = useState(null);
   const [photoErrorCode, setPhotoErrorCode] = useState(null);
   const [photoTimedOut, setPhotoTimedOut] = useState(false);
-  const [lastPhotoFile, setLastPhotoFile] = useState(null);
   const [report, setReport] = useState(initialReport);
   const [reportPreviewUrl, setReportPreviewUrl] = useState(null);
 
-  const [scamView, setScamView] = useState(initialScamView);
+  const [scamView, setScamView] = useState(initialRoute.scamView);
   const [scamResult, setScamResult] = useState(initialScamResult);
   const [language, setLanguage] = useState(initialLanguage);
 
@@ -91,7 +113,7 @@ export function App({
   const showDemoBanner =
     resolvedDemoMode ||
     (activeTab === 'photo' &&
-      (photoView === 'result' || photoView === 'report') &&
+      photoView === 'upload' &&
       Boolean(report?.is_mock)) ||
     (activeTab === 'scam' &&
       scamView === 'result' &&
@@ -103,7 +125,6 @@ export function App({
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
-    setLastPhotoFile(file);
     setIsSubmittingPhoto(true);
     setJobStatus('queued');
     setPhotoError(null);
@@ -140,7 +161,7 @@ export function App({
       );
       setReport(displayReport);
       setJobStatus('done');
-      setPhotoView('report');
+      setPhotoView('upload');
     } catch (err) {
       if (err?.error === 'cancelled') return;
       setJobStatus('failed');
@@ -151,15 +172,6 @@ export function App({
       setIsSubmittingPhoto(false);
       setJobStatusText('');
     }
-  }
-
-  function handleLoadSampleReport() {
-    setPhotoError(null);
-    setPhotoErrorCode(null);
-    setPhotoTimedOut(false);
-    setJobStatus('done');
-    setReport(MOCK_REPORT);
-    setPhotoView('report');
   }
 
   async function handleToggleScamAlreadyPaid(nextPaid) {
@@ -205,11 +217,7 @@ export function App({
           onSelectTab={setActiveTab}
           onOpenPhotoView={(view) => {
             setActiveTab('photo');
-            if (view === 'report') {
-              handleLoadSampleReport();
-            } else {
-              setPhotoView(view);
-            }
+            setPhotoView(view || 'upload');
           }}
           onRunSampleScam={(sampleText) => {
             setScamResult(buildMockScamAnalysis(sampleText));
@@ -229,7 +237,6 @@ export function App({
             {PHOTO_SUBVIEWS.map(({ id, key, Icon }) => {
               const selected = photoView === id;
               const label = t.photoNav?.[key] || key;
-              const hasReady = (id === 'result' || id === 'report') && Boolean(report);
               return (
                 <button
                   key={id}
@@ -248,13 +255,6 @@ export function App({
                 >
                   <Icon size={16} aria-hidden="true" />
                   <span>{label}</span>
-                  {hasReady && (
-                    <span
-                      className="inline-block h-1.5 w-1.5 rounded-full"
-                      style={{ backgroundColor: 'var(--color-photo-teal)' }}
-                      aria-hidden="true"
-                    />
-                  )}
                 </button>
               );
             })}
@@ -263,9 +263,10 @@ export function App({
           {photoView === 'upload' && (
             <UploadPage
               language={language}
+              report={photoError ? null : report}
               onSubmitFile={handleProtectFile}
               onOpenCamera={() => setPhotoView('camera')}
-              onOpenSampleReport={handleLoadSampleReport}
+              onOpenEditLab={() => setPhotoView('editlab')}
               isSubmitting={isSubmittingPhoto}
               jobStatus={jobStatus}
               jobStatusText={jobStatusText}
@@ -284,48 +285,17 @@ export function App({
             />
           )}
 
-          {photoView === 'result' && (
-            <PhotoResultPage
-              report={photoError ? null : report}
-              jobStatus={jobStatus}
-              isLoading={isSubmittingPhoto}
-              errorMessage={photoError}
-              isTimedOut={photoTimedOut}
-              onOpenReport={() => setPhotoView('report')}
-              onLoadSampleReport={handleLoadSampleReport}
-              evidenceDownloader={(id) =>
-                downloadEvidencePdf(id, { baseUrl: resolvedApiUrl })
-              }
-              onRetry={
-                lastPhotoFile ? () => handleProtectFile(lastPhotoFile) : handleLoadSampleReport
-              }
-            />
-          )}
-
-          {photoView === 'report' && (
-            <ReportPage
-              report={photoError ? null : report}
-              jobStatus={jobStatus}
-              isLoading={isSubmittingPhoto}
-              errorMessage={photoError}
-              isTimedOut={photoTimedOut}
-              onProtectAnother={() => setPhotoView('upload')}
-              onOpenResult={() => setPhotoView('result')}
-              onOpenFinder={() => setPhotoView('finder')}
-              onLoadSampleReport={handleLoadSampleReport}
-              evidenceDownloader={(id) =>
-                downloadEvidencePdf(id, { baseUrl: resolvedApiUrl })
-              }
-              onRetry={
-                lastPhotoFile ? () => handleProtectFile(lastPhotoFile) : handleLoadSampleReport
-              }
-            />
-          )}
-
-          {photoView === 'finder' && (
-            <SourceFinderPage
+          {photoView === 'verify' && (
+            <VerifyPage
               apiUrl={resolvedApiUrl}
-              onOpenReport={() => setPhotoView('report')}
+              report={photoError ? null : report}
+            />
+          )}
+
+          {photoView === 'editlab' && (
+            <EditLabPage
+              apiUrl={resolvedApiUrl}
+              report={photoError ? null : report}
             />
           )}
         </div>
